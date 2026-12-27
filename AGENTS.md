@@ -12,6 +12,7 @@
 | [docs/classroom.md](docs/classroom.md) | 自习室查询模块功能说明（必做与加分） |
 | [docs/books.md](docs/books.md) | 二手书信息板模块功能说明（必做与加分） |
 | [docs/interactions.md](docs/interactions.md) | 通用交互规则与边界场景 |
+| [docs/team.md](docs/team.md) | 四人团队分工与协作约定（前后端各两人，以 GitHub 用户名标识） |
 
 ## 使用指引
 
