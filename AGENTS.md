@@ -14,6 +14,7 @@
 | [docs/interactions.md](docs/interactions.md) | 通用交互规则与边界场景 |
 | [docs/team.md](docs/team.md) | 四人团队分工与协作约定（前后端各两人，以 GitHub 用户名标识） |
 | [docs/implementation-plan.md](docs/implementation-plan.md) | 技术栈角色的实现计划（阶段划分、目录结构、接口契约、验收标准） |
+| [docs/tech-stack-plan.md](docs/tech-stack-plan.md) | 技术栈角色的职责细化与可执行方案（任务清单、数据结构、接口契约细化、验收与交接） |
 
 ## 使用指引
 
