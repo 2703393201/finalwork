@@ -52,6 +52,8 @@ finalwork/
 └─ worker/                   后端
    ├─ src/                   路由、中间件、处理函数
    ├─ migrations/            D1 迁移脚本
+   ├─ tsconfig.json          后端类型检查配置
+   ├─ worker-configuration.d.ts  `wrangler types` 生成的绑定类型
    └─ wrangler.toml          绑定配置
 ```
 
@@ -165,6 +167,34 @@ finalwork/
 | T0-2 | 后端工程初始化：`worker/` 与 `wrangler.toml`，绑定 D1、KV、R2，设置 `compatibility_date` | `worker/` 骨架、绑定配置 | T0-1 可并行 | 本地可启动，绑定类型生成无错 |
 | T0-3 | 约定落地：目录、命名、提交信息、接口响应结构与错误码 | 本文件第 3、5 节 + 代码内配置 | T0-1、T0-2 | 约定评审通过并写入文档 |
 
+#### T0-1 与 T0-2 对比
+
+两条初始化任务互不依赖，一个建前端工程，一个建后端工程。
+
+| 对比项 | T0-1 前端工程初始化 | T0-2 后端工程初始化 |
+|---|---|---|
+| 目标 | 前端可开发、可类型检查、可构建 | 后端可本地运行、绑定可用 |
+| 技术内容 | Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS（`dark` class 策略） | Cloudflare Workers + `wrangler.toml`，绑定 D1、KV、R2，设置 `compatibility_date` |
+| 产出物 | 根目录 `package.json`、TS 与 Vite 配置、Tailwind 入口 | `worker/` 骨架、绑定配置、环境绑定类型 |
+| 前置依赖 | 组长确定分支策略 | 无硬依赖，可与 T0-1 并行 |
+| 完成判据 | 本地可启动，类型检查与构建通过 | 本地可启动，绑定类型生成无错 |
+| 验收命令 | `npm run dev`、`npm run typecheck`、`npm run build` | `npx wrangler dev --cwd worker`、`npx wrangler types --cwd worker`、`npx wrangler deploy --dry-run --cwd worker` |
+| 外部依赖 | npm 源与 Node 版本 | wrangler 与 Cloudflare 账号（部署准备属待确认项） |
+| 下游任务 | T1-1 ～ T1-5 前端公共框架 | T1-6 ～ T1-8 后端骨架、账号与迁移 |
+
+- 共同点：都只搭骨架不写业务逻辑；都要求本地可启动；两者共同作为 T0-3 的前置。
+- 阻塞源不同：T0-1 卡在组长确定分支策略，T0-2 没有前置阻塞，可以先启动。
+- 风险不同：T0-1 纯本地，失败原因集中在依赖版本与配置；T0-2 带外部依赖，账号、额度与绑定类型生成都可能出问题，早暴露更有利。
+- 建议顺序：两人分头则并行；一人串行则先 T0-2 验证 Cloudflare 绑定与本地模拟，再做 T0-1。
+
+#### 工具链约定（T0-2 已落地）
+
+- 前后端共用根 `package.json`，wrangler 作为 devDependency 由 T0-1 统一安装；在此之前使用 `npx wrangler@4.170.0`。
+- 命令统一带 `--cwd worker`，配置与本地状态目录都落在 `worker/` 下。
+- 绑定类型输出为 `worker/worker-configuration.d.ts`，由 `wrangler types` 生成并提交；`wrangler.toml` 变更后需重新生成。
+- `worker/wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 为占位值，Cloudflare 账号就绪后创建资源并替换；R2 只需桶名。
+- 版本约束：本机 Node v22.14.0 可运行 wrangler 4.170.0；4.172.1 要求 Node ≥ 22.19.0。
+
 ### 阶段 1：公共框架、账号与后端骨架
 
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
@@ -276,6 +306,8 @@ finalwork/
 - 仓库结构确认为根目录前端 + `worker/`。
 - 加分项优先级与取舍。
 - Cloudflare 账号、域名与额度由谁负责。
+- D1 与 KV 的绑定 ID 目前为占位值，账号就绪后创建资源并替换 `worker/wrangler.toml`。
+- wrangler 版本与 Node 版本：当前 Node v22.14.0 可运行 wrangler 4.170.0，最新 4.172.1 要求 Node ≥ 22.19.0，需要锁定版本或升级 Node。
 - 本方案新增的 `/api/preferences`、`/api/classrooms/:id/occupancy` 与统一响应结构需评审后同步 [implementation-plan.md](implementation-plan.md)。
 - 教室占用数据是否需要周次维度；当前按学期静态数据处理。
 
