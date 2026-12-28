@@ -1,0 +1,57 @@
+[
+  {
+    "name": "高等数学",
+    "teacher": "张老师",
+    "location": "第一教学楼 101",
+    "weekday": 1,
+    "startSection": 1,
+    "endSection": 2,
+    "startWeek": 1,
+    "endWeek": 16,
+    "parity": "every"
+  },
+  {
+    "name": "线性代数",
+    "teacher": "李老师",
+    "location": "第一教学楼 101",
+    "weekday": 1,
+    "startSection": 5,
+    "endSection": 6,
+    "startWeek": 1,
+    "endWeek": 16,
+    "parity": "every"
+  },
+  {
+    "name": "大学英语",
+    "teacher": "王老师",
+    "location": "第一教学楼 102",
+    "weekday": 2,
+    "startSection": 3,
+    "endSection": 4,
+    "startWeek": 1,
+    "endWeek": 16,
+    "parity": "odd"
+  },
+  {
+    "name": "程序设计基础",
+    "teacher": "赵老师",
+    "location": "第二教学楼 202",
+    "weekday": 4,
+    "startSection": 1,
+    "endSection": 4,
+    "startWeek": 1,
+    "endWeek": 16,
+    "parity": "every"
+  },
+  {
+    "name": "数据结构",
+    "teacher": "陈老师",
+    "location": "第二教学楼 101",
+    "weekday": 3,
+    "startSection": 7,
+    "endSection": 8,
+    "startWeek": 2,
+    "endWeek": 18,
+    "parity": "even"
+  }
+]

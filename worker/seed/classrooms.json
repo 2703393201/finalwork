@@ -1,0 +1,70 @@
+{
+  "buildings": [
+    { "id": "bld-1", "name": "第一教学楼", "sortOrder": 1 },
+    { "id": "bld-2", "name": "第二教学楼", "sortOrder": 2 }
+  ],
+  "classrooms": [
+    {
+      "id": "cls-1-101",
+      "buildingId": "bld-1",
+      "floor": 1,
+      "roomNumber": "101",
+      "capacity": 60,
+      "openTime": "07:00-22:00",
+      "hasSocket": true,
+      "distanceDorm": 320,
+      "distanceLibrary": 480
+    },
+    {
+      "id": "cls-1-102",
+      "buildingId": "bld-1",
+      "floor": 1,
+      "roomNumber": "102",
+      "capacity": 48,
+      "openTime": "07:00-22:00",
+      "hasSocket": false,
+      "distanceDorm": 330,
+      "distanceLibrary": 490
+    },
+    {
+      "id": "cls-1-201",
+      "buildingId": "bld-1",
+      "floor": 2,
+      "roomNumber": "201",
+      "capacity": 80,
+      "openTime": "07:00-21:00",
+      "hasSocket": true,
+      "distanceDorm": 350,
+      "distanceLibrary": 510
+    },
+    {
+      "id": "cls-2-101",
+      "buildingId": "bld-2",
+      "floor": 1,
+      "roomNumber": "101",
+      "capacity": 40,
+      "openTime": "08:00-22:30",
+      "hasSocket": true,
+      "distanceDorm": 520,
+      "distanceLibrary": 260
+    },
+    {
+      "id": "cls-2-202",
+      "buildingId": "bld-2",
+      "floor": 2,
+      "roomNumber": "202",
+      "capacity": 120,
+      "openTime": "07:30-22:30",
+      "hasSocket": false,
+      "distanceDorm": 560,
+      "distanceLibrary": 300
+    }
+  ],
+  "occupancy": [
+    { "id": "occ-1", "classroomId": "cls-1-101", "weekday": 1, "startSection": 1, "endSection": 2, "title": "高等数学" },
+    { "id": "occ-2", "classroomId": "cls-1-101", "weekday": 1, "startSection": 5, "endSection": 6, "title": "线性代数" },
+    { "id": "occ-3", "classroomId": "cls-1-102", "weekday": 2, "startSection": 3, "endSection": 4, "title": "大学英语" },
+    { "id": "occ-4", "classroomId": "cls-2-202", "weekday": 4, "startSection": 1, "endSection": 4, "title": "程序设计基础" },
+    { "id": "occ-5", "classroomId": "cls-2-101", "weekday": 3, "startSection": 7, "endSection": 8, "title": "数据结构" }
+  ]
+}

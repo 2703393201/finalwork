@@ -1,0 +1,35 @@
+[
+  {
+    "title": "高等数学（第七版）上册",
+    "author": "同济大学数学科学学院",
+    "courseName": "高等数学",
+    "price": 12,
+    "condition": "九成新",
+    "contact": "微信：demo_math",
+    "description": "示例数据：书内有少量铅笔笔记，配套习题册齐全。",
+    "coverKey": null,
+    "status": "on_sale"
+  },
+  {
+    "title": "数据结构（C 语言版）",
+    "author": "严蔚敏",
+    "courseName": "数据结构",
+    "price": 18,
+    "condition": "八成新",
+    "contact": "微信：demo_ds",
+    "description": "示例数据：封面有轻微磨损，无缺页。",
+    "coverKey": null,
+    "status": "on_sale"
+  },
+  {
+    "title": "大学英语综合教程 1",
+    "author": "李荫华",
+    "courseName": "大学英语",
+    "price": 8,
+    "condition": "七成及以下",
+    "contact": "QQ：10000",
+    "description": "示例数据：已售示例。",
+    "coverKey": null,
+    "status": "sold"
+  }
+]
