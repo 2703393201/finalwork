@@ -146,7 +146,8 @@ export function insertCourse(
   userId: string,
   id: string,
   input: CourseInput,
-  now: string,
+  createdAt: string,
+  updatedAt: string = createdAt,
 ): D1PreparedStatement {
   return env.DB.prepare(
     `INSERT INTO courses (id, user_id, name, teacher, location, weekday, start_section, end_section, start_week, end_week, parity, created_at, updated_at)
@@ -163,8 +164,8 @@ export function insertCourse(
     input.startWeek,
     input.endWeek,
     input.parity,
-    now,
-    now,
+    createdAt,
+    updatedAt,
   );
 }
 
@@ -174,7 +175,8 @@ export function insertBook(
   id: string,
   input: BookInput,
   status: string,
-  now: string,
+  createdAt: string,
+  updatedAt: string = createdAt,
 ): D1PreparedStatement {
   return env.DB.prepare(
     `INSERT INTO books (id, user_id, title, author, course_name, price, condition, contact, description, cover_key, status, created_at, updated_at)
@@ -191,8 +193,8 @@ export function insertBook(
     input.description,
     input.coverKey,
     status,
-    now,
-    now,
+    createdAt,
+    updatedAt,
   );
 }
 

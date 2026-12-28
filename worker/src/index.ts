@@ -1,4 +1,5 @@
 import { registerAuthRoutes } from './handlers/auth';
+import { registerBackupRoutes } from './handlers/backup';
 import { registerBookRoutes } from './handlers/books';
 import { registerClassroomRoutes } from './handlers/classrooms';
 import { registerConfigRoutes } from './handlers/config';
@@ -19,6 +20,7 @@ registerFavoriteRoutes(router);
 registerPreferenceRoutes(router);
 registerConfigRoutes(router);
 registerUploadRoutes(router);
+registerBackupRoutes(router);
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 

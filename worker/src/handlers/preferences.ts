@@ -4,7 +4,7 @@ import type { Router } from '../lib/router';
 import { readPreferencesInput } from '../lib/validators';
 
 // 与 preferences 表的列默认值保持一致
-const DEFAULT_PREFERENCES: Preferences = {
+export const DEFAULT_PREFERENCES: Preferences = {
   theme: 'light',
   currentWeek: null,
   scheduleView: 'week',

@@ -35,6 +35,15 @@ function sniffType(bytes: Uint8Array): string | null {
   return null;
 }
 
+// 封面清理为尽力而为，失败不影响主流程
+export async function deleteCover(env: Env, key: string): Promise<void> {
+  try {
+    await env.BUCKET.delete(key);
+  } catch {
+    console.warn(JSON.stringify({ level: 'warn', message: '封面删除失败', key }));
+  }
+}
+
 export function registerUploadRoutes(router: Router): void {
   router.post('/api/uploads', async ({ request, env, user }) => {
     const contentType = request.headers.get('content-type') ?? '';

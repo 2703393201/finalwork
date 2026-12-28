@@ -15,6 +15,7 @@ import { type BookRow, insertBook, mapBook } from '../lib/records';
 import type { Router } from '../lib/router';
 import { BOOK_STATUSES, CONDITIONS, readBookInput } from '../lib/validators';
 import { ensureUserSeeded } from '../seed';
+import { deleteCover } from './uploads';
 
 const SORTS = ['newest', 'price_asc', 'price_desc'] as const;
 const STATUS_FILTERS = ['all', ...BOOK_STATUSES] as const;
@@ -52,15 +53,6 @@ async function assertCover(env: Env, coverKey: string | null, userId: string): P
     throw new ApiError(400, 'VALIDATION_ERROR', '提交的数据未通过校验', [
       { field: 'coverKey', message: '封面图不存在，请重新上传' },
     ]);
-  }
-}
-
-// 封面清理为尽力而为，失败不影响主流程
-async function deleteCover(env: Env, key: string): Promise<void> {
-  try {
-    await env.BUCKET.delete(key);
-  } catch {
-    console.warn(JSON.stringify({ level: 'warn', message: '封面删除失败', key }));
   }
 }
 
