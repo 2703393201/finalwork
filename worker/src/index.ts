@@ -5,6 +5,7 @@ import { registerConfigRoutes } from './handlers/config';
 import { registerCourseRoutes } from './handlers/courses';
 import { registerFavoriteRoutes } from './handlers/favorites';
 import { registerPreferenceRoutes } from './handlers/preferences';
+import { registerUploadRoutes } from './handlers/uploads';
 import { resolveCurrentUser } from './lib/auth';
 import { ApiError, fail } from './lib/http';
 import { createRouter } from './lib/router';
@@ -17,6 +18,7 @@ registerClassroomRoutes(router);
 registerFavoriteRoutes(router);
 registerPreferenceRoutes(router);
 registerConfigRoutes(router);
+registerUploadRoutes(router);
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 
