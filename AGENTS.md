@@ -13,6 +13,7 @@
 | [docs/books.md](docs/books.md) | 二手书信息板模块功能说明（必做与加分） |
 | [docs/interactions.md](docs/interactions.md) | 通用交互规则与边界场景 |
 | [docs/team.md](docs/team.md) | 四人团队分工与协作约定（前后端各两人，以 GitHub 用户名标识） |
+| [docs/implementation-plan.md](docs/implementation-plan.md) | 技术栈角色的实现计划（阶段划分、目录结构、接口契约、验收标准） |
 
 ## 使用指引
 
