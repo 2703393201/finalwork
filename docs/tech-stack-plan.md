@@ -2,7 +2,7 @@
 
 本文件是技术栈角色（shld305）的职责细化与可执行实施方案，依据 [team.md](team.md) 的角色分工、[tech-stack.md](tech-stack.md) 的技术约束与 [implementation-plan.md](implementation-plan.md) 的阶段划分编写。[implementation-plan.md](implementation-plan.md) 回答“分几个阶段、产出什么”，本文件回答“每个阶段具体做哪些任务、代码放哪里、怎么验收”。
 
-当前状态：仓库只有文档，尚未创建代码。本方案定稿后按任务编号逐项实现，先完成全部必做功能，再补加分项。
+当前状态：后端（`worker/`）已完成阶段 0～5 的必做接口与数据隔离专项验证；前端工程（T0-1）及页面尚未初始化，后续按任务编号继续推进，先完成全部必做功能，再补加分项。
 
 ## 1. 已确认决策
 
@@ -52,6 +52,7 @@ finalwork/
 └─ worker/                   后端
    ├─ src/                   路由、中间件、处理函数
    ├─ migrations/            D1 迁移脚本
+   ├─ seed/                  公共基础数据与示例种子数据
    ├─ tsconfig.json          后端类型检查配置
    ├─ worker-configuration.d.ts  `wrangler types` 生成的绑定类型
    └─ wrangler.toml          绑定配置
@@ -111,15 +112,15 @@ finalwork/
 | 教学楼 | `/api/buildings` | GET | 公开只读 | 教学楼列表 | D1，KV 缓存 |
 | 教室 | `/api/classrooms` | GET | 公开只读 | 支持 weekday、startSection、endSection、buildingId、hasSocket、q、sort、page、pageSize | D1，KV 缓存 |
 | 教室占用 | `/api/classrooms/:id/occupancy` | GET | 公开只读 | 指定星期全天各节次占用分布（本方案新增） | D1 |
-| 课程 | `/api/courses` | GET、POST、PUT、DELETE | 仅本人 | 按当前账号读写 | D1 |
+| 课程 | `/api/courses`、`/api/courses/:id` | GET、POST、PUT、DELETE | 仅本人 | 按当前账号读写 | D1 |
 | 二手书 | `/api/books` | GET、POST | GET 所有人可见；POST 需会话 | 列表支持 q、minPrice、maxPrice、condition、status、onlyFavorites、sort、page、pageSize | D1，R2 存封面 |
-| 二手书条目 | `/api/books/:id`、`/api/books/:id/status` | PUT、DELETE、PATCH | 仅发布者 | 编辑、删除、标记已售 / 下架与重新上架 | D1 |
+| 二手书条目 | `/api/books/:id`、`/api/books/:id/status` | GET、PUT、DELETE、PATCH | GET 公开可见在售书目（发布者可见本人非在售书目）；写仅发布者 | 详情、编辑、删除、标记已售 / 下架与重新上架 | D1 |
 | 收藏 | `/api/favorites` | GET、POST、DELETE | 仅本人 | `targetType` 取 classroom / book | D1 |
 | 偏好 | `/api/preferences` | GET、PUT | 仅本人 | 主题、当前周次覆盖值、视图模式（本方案新增） | D1 |
 | 求购心愿单（加分） | `/api/wishes` | GET、POST、DELETE | 列表可见；写仅本人 | 求购信息 | D1 |
 | 学期配置 | `/api/config` | GET | 公开只读 | 默认周次与作息时间表；写入由后端维护 | KV |
 | 备份 | `/api/backup/export`、`/api/backup/import`、`/api/backup/reset` | GET、POST | 仅本人 | 导出、导入恢复、清空（回到空白或恢复示例） | R2 与 D1 |
-| 上传 | `/api/uploads` | POST | 需会话 | 校验文件类型与体积上限后写入 R2 | R2 |
+| 上传 | `/api/uploads`、`/api/uploads/*` | POST、GET | POST 需会话；GET 公开 | 上传校验文件类型与体积上限后写入 R2；`GET /api/uploads/*` 公开读取封面图 | R2 |
 
 ## 6. 前端分层与通用能力
 
@@ -194,6 +195,7 @@ finalwork/
 - 绑定类型输出为 `worker/worker-configuration.d.ts`，由 `wrangler types` 生成并提交；`wrangler.toml` 变更后需重新生成。
 - `worker/wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 为占位值，Cloudflare 账号就绪后创建资源并替换；R2 只需桶名。
 - 版本约束：本机 Node v22.14.0 可运行 wrangler 4.170.0；4.172.1 要求 Node ≥ 22.19.0。
+- 基线留档：T0-2 基线验证（绑定类型生成、类型检查、本地启动、打包检查与 D1 本地查询）已全部通过；原 `T0-2/` 留档目录已清理，初始快照保留于 Git 提交 `9aba699`。
 
 ### 阶段 1：公共框架、账号与后端骨架
 
@@ -329,7 +331,7 @@ finalwork/
 - 本方案新增的 `/api/preferences`、`/api/classrooms/:id/occupancy` 与统一响应结构需评审后同步 [implementation-plan.md](implementation-plan.md)。
 - 教室占用数据是否需要周次维度；当前按学期静态数据处理。
 
-## 14. 本轮不做的事
+## 14. 变更约束
 
-- 不编写代码：仓库当前只有文档，代码在方案定稿后按任务编号实现。
 - 不改动需求与交互规则：字段、校验与交互以各模块文档为准，如需调整先改文档再改实现。
+- 未完成加分项不得影响必做功能。

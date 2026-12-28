@@ -108,6 +108,8 @@ finalwork/
 └─ worker/                   后端
    ├─ src/                   路由与业务逻辑
    ├─ migrations/            D1 迁移脚本
+   ├─ seed/                  公共与示例数据
+   ├─ worker-configuration.d.ts  生成的绑定类型
    └─ wrangler.toml          绑定配置
 ```
 
@@ -116,14 +118,15 @@ finalwork/
 | 资源 | 路径 | 方法 | 存储 |
 |---|---|---|---|
 | 账号 | `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/auth/me` | POST、POST、POST、GET | D1（用户与会话） |
-| 教学楼与教室（公共只读） | `/api/buildings`、`/api/classrooms` | GET | D1，KV 缓存 |
-| 课程 | `/api/courses` | GET、POST、PUT、DELETE | D1 |
-| 二手书 | `/api/books`、`/api/books/:id/status` | GET、POST、PUT、DELETE、PATCH | D1，R2 存封面 |
+| 教学楼与教室（公共只读） | `/api/buildings`、`/api/classrooms`、`/api/classrooms/:id/occupancy` | GET | D1，KV 缓存 |
+| 课程 | `/api/courses`、`/api/courses/:id` | GET、POST、PUT、DELETE | D1 |
+| 二手书 | `/api/books`、`/api/books/:id`、`/api/books/:id/status` | GET、POST、PUT、DELETE、PATCH | D1，R2 存封面 |
 | 收藏 | `/api/favorites` | GET、POST、DELETE | D1 |
+| 偏好 | `/api/preferences` | GET、PUT | D1 |
 | 求购心愿单（加分） | `/api/wishes` | GET、POST、DELETE | D1 |
-| 学期配置 | `/api/config` | GET、PUT | KV |
+| 学期配置 | `/api/config` | GET | KV |
 | 备份 | `/api/backup/export`、`/api/backup/import`、`/api/backup/reset` | GET、POST | R2 与 D1 |
-| 上传 | `/api/uploads` | POST | R2 |
+| 上传 | `/api/uploads`、`/api/uploads/*` | POST、GET | R2 |
 
 说明：未登录请求按内置演示账号的作用域处理，登录后切换为当前账号。
 
