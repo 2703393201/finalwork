@@ -1,5 +1,5 @@
 import { type Issue, readEnum, readInt, readNumber, readString, throwIfIssues } from './http';
-import type { BookInput, CourseInput } from './records';
+import type { BookInput, CourseInput, Preferences } from './records';
 
 export const PARITY = ['every', 'odd', 'even'] as const;
 export const CONDITIONS = ['全新', '九成新', '八成新', '七成及以下'] as const;
@@ -80,4 +80,46 @@ export function readBookInput(body: Record<string, unknown>): BookInput {
     description,
     coverKey,
   };
+}
+
+// 偏好为部分更新：只校验请求体中出现的字段；currentWeek 显式传 null 表示清除手动覆盖值
+export function readPreferencesInput(body: Record<string, unknown>): Partial<Preferences> {
+  const issues: Issue[] = [];
+  const patch: Partial<Preferences> = {};
+
+  if ('theme' in body) {
+    const theme = readEnum(body, 'theme', issues, THEMES, { required: true, label: '主题' });
+    if (theme !== null) patch.theme = theme;
+  }
+  if ('currentWeek' in body) {
+    if (body.currentWeek === null) {
+      patch.currentWeek = null;
+    } else {
+      const currentWeek = readInt(body, 'currentWeek', issues, {
+        required: true,
+        min: 1,
+        max: 20,
+        label: '当前周次',
+      });
+      if (currentWeek !== null) patch.currentWeek = currentWeek;
+    }
+  }
+  if ('scheduleView' in body) {
+    const scheduleView = readEnum(body, 'scheduleView', issues, SCHEDULE_VIEWS, { required: true, label: '课表视图' });
+    if (scheduleView !== null) patch.scheduleView = scheduleView;
+  }
+  if ('classroomView' in body) {
+    const classroomView = readEnum(body, 'classroomView', issues, CLASSROOM_VIEWS, {
+      required: true,
+      label: '自习室视图',
+    });
+    if (classroomView !== null) patch.classroomView = classroomView;
+  }
+  if ('booksView' in body) {
+    const booksView = readEnum(body, 'booksView', issues, BOOKS_VIEWS, { required: true, label: '二手书视图' });
+    if (booksView !== null) patch.booksView = booksView;
+  }
+
+  throwIfIssues(issues);
+  return patch;
 }

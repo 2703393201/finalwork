@@ -1,8 +1,10 @@
 import { registerAuthRoutes } from './handlers/auth';
 import { registerBookRoutes } from './handlers/books';
 import { registerClassroomRoutes } from './handlers/classrooms';
+import { registerConfigRoutes } from './handlers/config';
 import { registerCourseRoutes } from './handlers/courses';
 import { registerFavoriteRoutes } from './handlers/favorites';
+import { registerPreferenceRoutes } from './handlers/preferences';
 import { resolveCurrentUser } from './lib/auth';
 import { ApiError, fail } from './lib/http';
 import { createRouter } from './lib/router';
@@ -13,6 +15,8 @@ registerCourseRoutes(router);
 registerBookRoutes(router);
 registerClassroomRoutes(router);
 registerFavoriteRoutes(router);
+registerPreferenceRoutes(router);
+registerConfigRoutes(router);
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 
