@@ -1,4 +1,5 @@
 import { registerAuthRoutes } from './handlers/auth';
+import { registerBookRoutes } from './handlers/books';
 import { registerClassroomRoutes } from './handlers/classrooms';
 import { registerCourseRoutes } from './handlers/courses';
 import { resolveCurrentUser } from './lib/auth';
@@ -8,6 +9,7 @@ import { createRouter } from './lib/router';
 const router = createRouter();
 registerAuthRoutes(router);
 registerCourseRoutes(router);
+registerBookRoutes(router);
 registerClassroomRoutes(router);
 
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
