@@ -63,6 +63,14 @@ export interface BookRow {
   favorited?: number;
 }
 
+export interface FavoriteRow {
+  id: string;
+  user_id: string;
+  target_type: string;
+  target_id: string;
+  created_at: string;
+}
+
 export interface PreferencesRow {
   user_id: string;
   theme: string;
@@ -111,6 +119,15 @@ export function mapBook(row: BookRow) {
     favorited: row.favorited === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+export function mapFavorite(row: FavoriteRow) {
+  return {
+    id: row.id,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    createdAt: row.created_at,
   };
 }
 
