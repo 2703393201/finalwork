@@ -2,7 +2,7 @@
 
 本文件是技术栈角色（shld305）的职责细化与可执行实施方案，依据 [team.md](team.md) 的角色分工、[tech-stack.md](tech-stack.md) 的技术约束与 [implementation-plan.md](implementation-plan.md) 的阶段划分编写。[implementation-plan.md](implementation-plan.md) 回答“分几个阶段、产出什么”，本文件回答“每个阶段具体做哪些任务、代码放哪里、怎么验收”。
 
-当前状态：后端（`worker/`）已完成阶段 0～5 的必做接口与数据隔离专项验证；前端工程（T0-1）及页面尚未初始化，后续按任务编号继续推进，先完成全部必做功能，再补加分项。
+当前状态：后端（`worker/`）已完成阶段 0～5 的必做接口与数据隔离专项验证；前端（`frontend/`）已完成 T0-1 工程骨架初始化，阶段 1 公共框架与业务页面尚未开始，后续按任务编号继续推进，先完成全部必做功能，再补加分项。
 
 ## 1. 已确认决策
 
@@ -14,7 +14,7 @@
 | 存储 | D1 关系数据、KV 配置与缓存、R2 图片与文件 | [tech-stack.md](tech-stack.md) |
 | 账号 | 注册 / 登录 / 登出；HttpOnly Cookie + D1 会话表；密码加盐哈希 | [implementation-plan.md](implementation-plan.md) |
 | 演示账号 | 未登录自动以演示账号进入，预置示例数据，操作只影响演示数据 | [common.md](common.md) |
-| 仓库结构 | 根目录前端 + `worker/` 后端（本方案按此细化，仍属待确认项） | [implementation-plan.md](implementation-plan.md) |
+| 仓库结构 | 前后端分目录 Monorepo（`frontend/` 前端 + `worker/` 后端，根目录 npm workspaces 管理） | 本轮确认 |
 | 推进顺序 | 先完成全部必做功能，再补加分项 | [AGENTS.md](../AGENTS.md) |
 
 ## 2. 职责细化
@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | 架构与选型 | 维持前后端分离与 MVVM 分层；确定目录、命名与接口响应约定 | 工程骨架、分层约定 | [tech-stack.md](tech-stack.md) | 三个模块都按 View / ViewModel / Model 分层，无跨层直连 |
 | 工程与规范 | 类型检查、构建脚本、提交信息格式、依赖与配置管理；Workers 绑定类型同步 | `package.json`、TS 配置、`wrangler.toml`、绑定类型 | [tech-stack.md](tech-stack.md) | 类型检查与构建通过，绑定变更后类型已重新生成 |
-| 公共框架 | 应用入口、路由、宽窄屏导航、主题切换、通用组件、API 客户端与存储访问层 | `src/router`、`src/components`、`src/models` | [common.md](common.md)、[interactions.md](interactions.md) | 三模块切换不整页刷新；空状态、校验、提示、确认组件可复用 |
+| 公共框架 | 应用入口、路由、宽窄屏导航、主题切换、通用组件、API 客户端与存储访问层 | `frontend/src/router`、`frontend/src/components`、`frontend/src/models` | [common.md](common.md)、[interactions.md](interactions.md) | 三模块切换不整页刷新；空状态、校验、提示、确认组件可复用 |
 | 账号与数据作用域 | 注册登录登出、会话保持、演示账号兜底；个人数据按账号隔离，公共数据只读 | 鉴权中间件、账号接口、偏好存储 | [common.md](common.md) | 未登录可试用；跨账号读写被拒绝；公共数据不可写 |
 | 课程表模块 | 课程增删改查与校验、周次切换与过滤、冲突检测、自动配色、今日高亮、下一节课倒计时、窄屏浏览 | `ScheduleView` 及相关 ViewModel、课程接口 | [schedule.md](schedule.md) | 必做功能逐条可用，冲突检测结果与规则一致 |
 | 自习室模块 | 教室展示、核心与组合筛选、多维排序、收藏置顶、双视图、全天占用分布 | `ClassroomView` 及相关 ViewModel、教室接口 | [classroom.md](classroom.md) | 筛选结果正确，收藏置顶生效，两种视图数据一致 |
@@ -35,21 +35,29 @@
 
 ```text
 finalwork/
+├─ .editorconfig             编辑器格式规范
+├─ .nvmrc                    Node 基线版本（22.14.0）
+├─ package.json              根 npm workspaces 与统一脚本
 ├─ docs/                     文档
-├─ index.html
-├─ package.json              前端依赖与脚本
-├─ tsconfig.json
-├─ vite.config.ts
-├─ src/                      前端
-│  ├─ main.ts                应用入口
-│  ├─ App.vue
-│  ├─ router/                路由
-│  ├─ models/                Model：类型定义与 API 客户端
-│  ├─ viewmodels/            ViewModel：组合式函数与状态
-│  ├─ views/                 View：页面
-│  ├─ components/            通用组件与模块组件
-│  └─ styles/                Tailwind 入口与主题变量
+├─ frontend/                 前端（T0-1 骨架已就绪）
+│  ├─ index.html
+│  ├─ package.json           前端依赖与脚本
+│  ├─ tsconfig.json
+│  ├─ tsconfig.app.json      应用严格类型配置
+│  ├─ tsconfig.node.json     Vite 配置类型检查
+│  ├─ vite.config.ts
+│  └─ src/
+│     ├─ main.ts             应用入口
+│     ├─ App.vue
+│     ├─ vite-env.d.ts
+│     ├─ router/             路由
+│     ├─ models/             Model：类型定义与 API 客户端
+│     ├─ viewmodels/         ViewModel：组合式函数与状态
+│     ├─ views/              View：页面
+│     ├─ components/         通用组件与模块组件
+│     └─ styles/             Tailwind 入口与主题变量
 └─ worker/                   后端
+   ├─ package.json           后端依赖与脚本（锁定 wrangler 4.170.0）
    ├─ src/                   路由、中间件、处理函数
    ├─ migrations/            D1 迁移脚本
    ├─ seed/                  公共基础数据与示例种子数据
@@ -126,9 +134,9 @@ finalwork/
 
 | 层 | 目录 | 允许做 | 不允许做 |
 |---|---|---|---|
-| View | `src/views`、`src/components` | 页面结构、样式、事件触发、调用 ViewModel | 直接发请求、复杂业务计算 |
-| ViewModel | `src/viewmodels` | 响应式状态、表单校验、筛选排序、调用 Model | 操作 DOM、硬编码接口地址 |
-| Model | `src/models` | 类型定义、API 客户端、接口数据结构映射 | 依赖界面状态 |
+| View | `frontend/src/views`、`frontend/src/components` | 页面结构、样式、事件触发、调用 ViewModel | 直接发请求、复杂业务计算 |
+| ViewModel | `frontend/src/viewmodels` | 响应式状态、表单校验、筛选排序、调用 Model | 操作 DOM、硬编码接口地址 |
+| Model | `frontend/src/models` | 类型定义、API 客户端、接口数据结构映射 | 依赖界面状态 |
 
 通用组件（对应 [interactions.md](interactions.md)）：
 
@@ -164,7 +172,7 @@ finalwork/
 
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
 |---|---|---|---|---|
-| T0-1 | 前端工程初始化：Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS，配置类型检查与构建脚本 | `package.json`、TS 与 Vite 配置、Tailwind 入口 | 组长确定分支策略 | 本地可启动，类型检查与构建通过 |
+| T0-1 | 前端工程初始化：Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS，配置类型检查与构建脚本 | `frontend/` 工程骨架与根 `package.json` | 组长确定分支策略 | 本地可启动，类型检查与构建通过 |
 | T0-2 | 后端工程初始化：`worker/` 与 `wrangler.toml`，绑定 D1、KV、R2，设置 `compatibility_date` | `worker/` 骨架、绑定配置 | T0-1 可并行 | 本地可启动，绑定类型生成无错 |
 | T0-3 | 约定落地：目录、命名、提交信息、接口响应结构与错误码 | 本文件第 3、5 节 + 代码内配置 | T0-1、T0-2 | 约定评审通过并写入文档 |
 
@@ -176,10 +184,10 @@ finalwork/
 |---|---|---|
 | 目标 | 前端可开发、可类型检查、可构建 | 后端可本地运行、绑定可用 |
 | 技术内容 | Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS（`dark` class 策略） | Cloudflare Workers + `wrangler.toml`，绑定 D1、KV、R2，设置 `compatibility_date` |
-| 产出物 | 根目录 `package.json`、TS 与 Vite 配置、Tailwind 入口 | `worker/` 骨架、绑定配置、环境绑定类型 |
+| 产出物 | `frontend/` 目录（`package.json`、TS 与 Vite 配置、Tailwind 入口）与根 workspaces 配置 | `worker/` 目录（`package.json`、骨架、绑定配置、环境绑定类型） |
 | 前置依赖 | 组长确定分支策略 | 无硬依赖，可与 T0-1 并行 |
 | 完成判据 | 本地可启动，类型检查与构建通过 | 本地可启动，绑定类型生成无错 |
-| 验收命令 | `npm run dev`、`npm run typecheck`、`npm run build` | `npx wrangler dev --cwd worker`、`npx wrangler types --cwd worker`、`npx wrangler deploy --dry-run --cwd worker` |
+| 验收命令 | `npm run dev:frontend`、`npm run typecheck:frontend`、`npm run build` | `npm run dev:worker`、`npm run worker:types`、`npm run worker:deploy:dry` |
 | 外部依赖 | npm 源与 Node 版本 | wrangler 与 Cloudflare 账号（部署准备属待确认项） |
 | 下游任务 | T1-1 ～ T1-5 前端公共框架 | T1-6 ～ T1-8 后端骨架、账号与迁移 |
 
@@ -188,20 +196,20 @@ finalwork/
 - 风险不同：T0-1 纯本地，失败原因集中在依赖版本与配置；T0-2 带外部依赖，账号、额度与绑定类型生成都可能出问题，早暴露更有利。
 - 建议顺序：两人分头则并行；一人串行则先 T0-2 验证 Cloudflare 绑定与本地模拟，再做 T0-1。
 
-#### 工具链约定（T0-2 已落地）
+#### 工具链约定（T0-1 与 T0-2 骨架已落地）
 
-- 前后端共用根 `package.json`，wrangler 作为 devDependency 由 T0-1 统一安装；在此之前使用 `npx wrangler@4.170.0`。
-- 命令统一带 `--cwd worker`，配置与本地状态目录都落在 `worker/` 下。
-- 绑定类型输出为 `worker/worker-configuration.d.ts`，由 `wrangler types` 生成并提交；`wrangler.toml` 变更后需重新生成。
+- 采用前后端分目录 Monorepo（`frontend/` + `worker/`），根目录 `package.json` 通过 npm workspaces 统一管理依赖与脚本。
+- 前端与后端各自维护 `package.json`；`worker/package.json` 将 `wrangler` 锁定为 `4.170.0`。
+- 绑定类型输出为 `worker/worker-configuration.d.ts`，由 `npm run worker:types` 生成并提交；`wrangler.toml` 变更后需重新生成。
 - `worker/wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 为占位值，Cloudflare 账号就绪后创建资源并替换；R2 只需桶名。
-- 版本约束：本机 Node v22.14.0 可运行 wrangler 4.170.0；4.172.1 要求 Node ≥ 22.19.0。
+- 版本约束：`.nvmrc` 与根 `engines` 约定基线 Node v22.14.0（可运行 wrangler 4.170.0；4.172.1 要求 Node ≥ 22.19.0）。
 - 基线留档：T0-2 基线验证（绑定类型生成、类型检查、本地启动、打包检查与 D1 本地查询）已全部通过；原 `T0-2/` 留档目录已清理，初始快照保留于 Git 提交 `9aba699`。
 
 ### 阶段 1：公共框架、账号与后端骨架
 
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
 |---|---|---|---|---|
-| T1-1 | 应用入口与路由：三模块路由与登录页，切换不整页刷新 | `src/router` | T0-1 | 路由切换无整页刷新 |
+| T1-1 | 应用入口与路由：三模块路由与登录页，切换不整页刷新 | `frontend/src/router` | T0-1 | 路由切换无整页刷新 |
 | T1-2 | 布局与导航：`AppShell`、宽屏侧边导航、窄屏底部标签导航 | 布局组件 | T1-1 | 两类视口导航正确 |
 | T1-3 | 主题切换：Tailwind `dark` 策略 + 记住选择 | `ThemeToggle`、偏好同步 | T1-2 | 刷新后保持上次选择 |
 | T1-4 | 通用组件：空状态、字段级提示、轻提示、二次确认 | `EmptyState`、`FieldError`、`ToastHost`、`ConfirmDialog` | T1-2 | 三个模块统一复用 |
@@ -272,9 +280,9 @@ finalwork/
 
 日常命令：
 
-- 前端类型检查与构建：`npm run typecheck`、`npm run build`。
-- 后端本地运行与迁移：`npx wrangler dev`、`npx wrangler d1 migrations apply <数据库名> --local`。
-- 部署前检查：`npx wrangler deploy --dry-run`；绑定变更后重新生成环境绑定类型并提交。
+- 前后端类型检查与构建：`npm run typecheck`、`npm run build`。
+- 后端本地运行与迁移：`npm run dev:worker`、`npm run worker:migrate:local`。
+- 部署前检查：`npm run worker:deploy:dry`；绑定变更后执行 `npm run worker:types` 重新生成环境绑定类型并提交。
 - 密钥与敏感配置通过 Secrets 管理，不提交到仓库。
 
 数据隔离专项验证（T5-4）：
@@ -323,7 +331,6 @@ finalwork/
 - 会话方案是否确认为 HttpOnly Cookie + D1 会话表。
 - 演示账号细则：写操作范围、演示数据重置时机、演示账号入口是否公开。
 - 二手书联系方式对其他用户的可见范围。
-- 仓库结构确认为根目录前端 + `worker/`。
 - 加分项优先级与取舍。
 - Cloudflare 账号、域名与额度由谁负责。
 - D1 与 KV 的绑定 ID 目前为占位值，账号就绪后创建资源并替换 `worker/wrangler.toml`。

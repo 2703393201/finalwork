@@ -1,0 +1,25 @@
+{
+  "name": "finalwork",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "worker"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "dev:worker": "npm --workspace=worker run dev",
+    "build": "npm --workspace=frontend run build",
+    "build:frontend": "npm --workspace=frontend run build",
+    "preview:frontend": "npm --workspace=frontend run preview",
+    "typecheck": "npm run typecheck:frontend && npm run typecheck:worker",
+    "typecheck:frontend": "npm --workspace=frontend run typecheck",
+    "typecheck:worker": "npm --workspace=worker run typecheck",
+    "worker:types": "npm --workspace=worker run types",
+    "worker:migrate:local": "npm --workspace=worker run db:migrate:local",
+    "worker:deploy:dry": "npm --workspace=worker run deploy:dry",
+    "worker:deploy": "npm --workspace=worker run deploy"
+  }
+}

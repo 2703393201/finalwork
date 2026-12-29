@@ -23,16 +23,16 @@
 
 ### 阶段 0：工程初始化
 
-- 前端：Vite + Vue 3 + TypeScript，开启严格类型检查；样式方案使用 Tailwind CSS，深色模式采用 `dark` class 策略。
+- 前端：`frontend/` 目录，Vite + Vue 3 + TypeScript（严格模式）+ Tailwind CSS（`dark` class 策略）。
 - 后端：`worker/` 目录与 wrangler 配置，绑定 D1、KV、R2，生成并同步环境绑定类型。
-- 约定：目录结构、命名规范、提交信息格式。
+- 约定：根目录通过 npm workspaces 统一管理脚本，目录结构、命名规范、提交信息格式见 [tech-stack-plan.md](tech-stack-plan.md)。
 
 前端（T0-1）与后端（T0-2）两条初始化任务互不依赖，对比如下，任务级细节见 [tech-stack-plan.md](tech-stack-plan.md)。
 
 | 对比项 | T0-1 前端工程初始化 | T0-2 后端工程初始化 |
 |---|---|---|
 | 目标 | 前端可开发、可类型检查、可构建 | 后端可本地运行、绑定可用 |
-| 产出物 | 根目录 `package.json`、TS 与 Vite 配置、Tailwind 入口 | `worker/` 骨架、绑定配置、环境绑定类型 |
+| 产出物 | `frontend/` 目录（`package.json`、TS 与 Vite 配置、Tailwind 入口）与根 workspaces 配置 | `worker/` 目录（`package.json`、骨架、绑定配置、环境绑定类型） |
 | 前置依赖 | 组长确定分支策略 | 无硬依赖，可与 T0-1 并行 |
 | 完成判据 | 本地可启动，类型检查与构建通过 | 本地可启动，绑定类型生成无错 |
 | 外部依赖 | npm 源与 Node 版本 | wrangler 与 Cloudflare 账号 |
@@ -96,16 +96,25 @@
 
 ```text
 finalwork/
+├─ .editorconfig             编辑器格式规范
+├─ .nvmrc                    Node 基线版本（22.14.0）
+├─ package.json              根 npm workspaces 与统一脚本
 ├─ docs/                     文档
-├─ src/                      前端
-│  ├─ main.ts                应用入口
-│  ├─ router/                路由
-│  ├─ models/                Model：类型定义与 API 客户端
-│  ├─ viewmodels/            ViewModel：组合式函数与状态
-│  ├─ views/                 View：页面与模块组件
-│  ├─ components/            通用组件
-│  └─ styles/                主题与样式
+├─ frontend/                 前端
+│  ├─ index.html
+│  ├─ package.json
+│  ├─ tsconfig.json
+│  ├─ vite.config.ts
+│  └─ src/
+│     ├─ main.ts             应用入口
+│     ├─ router/             路由
+│     ├─ models/             Model：类型定义与 API 客户端
+│     ├─ viewmodels/         ViewModel：组合式函数与状态
+│     ├─ views/              View：页面与模块组件
+│     ├─ components/         通用组件
+│     └─ styles/             主题与样式
 └─ worker/                   后端
+   ├─ package.json
    ├─ src/                   路由与业务逻辑
    ├─ migrations/            D1 迁移脚本
    ├─ seed/                  公共与示例数据
@@ -171,6 +180,6 @@ finalwork/
 - 演示账号细则：写操作范围（本版按全部可用处理，仅改演示数据）、演示数据何时重置（每次进入重置或手动恢复）、演示账号登录入口是否公开。
 - 二手书联系方式：课程要求支持复制联系方式，需确认联系方式对其他用户的可见范围。
 - 样式方案：已确定使用 Tailwind CSS（深色模式采用 `dark` class 策略）。
-- 仓库结构：前端与后端同仓（根目录前端 + `worker/`）还是前后端分目录。
+- 仓库结构：已确定采用前后端分目录 Monorepo（`frontend/` 前端 + `worker/` 后端，根目录 npm workspaces 管理）。
 - 加分项优先级与取舍。
 - 部署准备：Cloudflare 账号、域名与额度由谁负责。
