@@ -1,31 +1,45 @@
 # 实现计划（初版）
 
-本文件是技术栈角色的实现计划，依据 [team.md](team.md) 中“技术栈”的职责与 [tech-stack.md](tech-stack.md) 的技术约束编写。本版为初版，阶段划分、目录结构与接口契约可在评审后调整。
+本文件是前后端开发的实现计划，依据 [team.md](team.md) 中“组长 / 后端（shld305）”与“前端（pircil680）”的职责及 [tech-stack.md](tech-stack.md) 的技术约束编写。本版为初版，阶段划分、目录结构与接口契约可在评审后调整。任务级拆解、数据结构与验收细则见 [tech-stack-plan.md](tech-stack-plan.md)。
 
 ## 目标与范围
 
 - 范围：公共框架、账号与鉴权、课程表 / 自习室 / 二手书三个模块、后端 API 与存储接入。
-- 不在本角色范围内：需求梳理与原型、测试执行与报告（弱代码岗位）；数据文件内容与导入导出实现（数据员）；排期、合并与答辩（组长）。
+- 不在前后端开发范围内：Cloudflare CI、部署上线与答辩准备（答辩 / 部署，HPPC114514）；测试用例执行与 bug 跟踪回归（测试 / bug，2703393201）。
 - 顺序：先完成全部必做功能，再推进加分项。
 
 ## 阶段划分
 
 | 阶段 | 内容 | 主要产出 | 前置依赖 |
 |---|---|---|---|
-| 0 | 工程初始化 | 前端与后端工程骨架、目录与命名约定 | 组长确定分支策略 |
-| 1 | 公共框架、账号与后端骨架 | 路由、布局、通用组件、API 客户端、注册登录与会话、D1 迁移、接口契约 | 数据员提供教室数据字段 |
+| 0 | 工程初始化 | 前端与后端工程骨架、目录与命名约定 | 组长 / 后端（shld305）确定分支策略 |
+| 1 | 公共框架、账号与后端骨架 | 路由、布局、通用组件、API 客户端、注册登录与会话、D1 迁移、接口契约 | 确认教室数据字段与接口契约 |
 | 2 | 课程表（必做） | 课程管理、周次切换、冲突检测、视觉与提醒 | 阶段 1 |
 | 3 | 自习室（必做） | 教室展示、筛选排序、收藏置顶、双视图与占用分布 | 阶段 1、教室数据 |
 | 4 | 二手书（必做） | 发布与状态管理、双视图、搜索筛选、收藏与详情联系 | 阶段 1、图片压缩规格 |
-| 5 | 公共数据能力 | 示例数据填充、备份导出导入、清空重置、数据隔离验证 | 与数据员约定文件格式 |
+| 5 | 公共数据能力 | 示例数据填充、备份导出导入、清空重置、数据隔离验证 | 前后端确认示例与备份文件格式 |
 | 6 | 加分项 | 按优先级逐项实现 | 必做功能全部完成 |
 | 7 | 集成与验收 | 多端检查、测试回归、演示数据 | 各阶段产出 |
 
 ### 阶段 0：工程初始化
 
-- 前端：Vite + Vue 3 + TypeScript，开启严格类型检查；样式方案在 Tailwind CSS 与响应式组件库之间二选一，评审后确定。
+- 前端：`frontend/` 目录，Vite + Vue 3 + TypeScript（严格模式）+ Tailwind CSS（`dark` class 策略）。
 - 后端：`worker/` 目录与 wrangler 配置，绑定 D1、KV、R2，生成并同步环境绑定类型。
-- 约定：目录结构、命名规范、提交信息格式。
+- 约定：根目录通过 npm workspaces 统一管理脚本，目录结构、命名规范、提交信息格式见 [tech-stack-plan.md](tech-stack-plan.md)。
+
+前端（T0-1）与后端（T0-2）两条初始化任务互不依赖，对比如下，任务级细节见 [tech-stack-plan.md](tech-stack-plan.md)。
+
+| 对比项 | T0-1 前端工程初始化 | T0-2 后端工程初始化 |
+|---|---|---|
+| 目标 | 前端可开发、可类型检查、可构建 | 后端可本地运行、绑定可用 |
+| 产出物 | `frontend/` 目录（`package.json`、TS 与 Vite 配置、Tailwind 入口）与根 workspaces 配置 | `worker/` 目录（`package.json`、骨架、绑定配置、环境绑定类型） |
+| 前置依赖 | 组长 / 后端（shld305）确定分支策略 | 无硬依赖，可与 T0-1 并行 |
+| 完成判据 | 本地可启动，类型检查与构建通过 | 本地可启动，绑定类型生成无错 |
+| 外部依赖 | npm 源与 Node 版本 | wrangler 与 Cloudflare 账号 |
+| 下游任务 | 前端公共框架（路由、布局、主题、通用组件、API 客户端） | 后端骨架、账号与鉴权、D1 迁移 |
+
+- 共同点：都只搭骨架不写业务逻辑，都要求本地可启动，并共同作为约定落地的前置。
+- 建议顺序：两人分头则并行；一人串行则先 T0-2 验证 Cloudflare 绑定与本地模拟，再做 T0-1。
 
 ### 阶段 1：公共框架、账号与后端骨架
 
@@ -76,25 +90,37 @@
 
 - 按原型验收界面，执行测试用例，回归 bug 清单。
 - 宽屏与窄屏布局、主题切换、空状态与校验提示逐项检查。
-- 与组长确认合并节奏与现场演示数据。
+- 与组长 / 后端（shld305）、答辩 / 部署（HPPC114514）确认合并节奏、线上部署与现场演示数据。
 
 ## 目录结构（初版）
 
 ```text
 finalwork/
+├─ .editorconfig             编辑器格式规范
+├─ .nvmrc                    Node 基线版本（22.14.0）
+├─ package.json              根 npm workspaces 与统一脚本
+├─ wrangler.toml             Cloudflare Workers 统一配置（含 Static Assets）
+├─ scripts/                  构建辅助脚本（prepare-wrangler.mjs）
 ├─ docs/                     文档
-├─ src/                      前端
-│  ├─ main.ts                应用入口
-│  ├─ router/                路由
-│  ├─ models/                Model：类型定义与 API 客户端
-│  ├─ viewmodels/            ViewModel：组合式函数与状态
-│  ├─ views/                 View：页面与模块组件
-│  ├─ components/            通用组件
-│  └─ styles/                主题与样式
+├─ frontend/                 前端
+│  ├─ index.html
+│  ├─ package.json
+│  ├─ tsconfig.json
+│  ├─ vite.config.ts
+│  └─ src/
+│     ├─ main.ts             应用入口
+│     ├─ router/             路由
+│     ├─ models/             Model：类型定义与 API 客户端
+│     ├─ viewmodels/         ViewModel：组合式函数与状态
+│     ├─ views/              View：页面与模块组件
+│     ├─ components/         通用组件
+│     └─ styles/             主题与样式
 └─ worker/                   后端
+   ├─ package.json
    ├─ src/                   路由与业务逻辑
    ├─ migrations/            D1 迁移脚本
-   └─ wrangler.toml          绑定配置
+   ├─ seed/                  公共与示例数据
+   └─ worker-configuration.d.ts  生成的绑定类型
 ```
 
 ## 接口契约（初版）
@@ -102,14 +128,15 @@ finalwork/
 | 资源 | 路径 | 方法 | 存储 |
 |---|---|---|---|
 | 账号 | `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/auth/me` | POST、POST、POST、GET | D1（用户与会话） |
-| 教学楼与教室（公共只读） | `/api/buildings`、`/api/classrooms` | GET | D1，KV 缓存 |
-| 课程 | `/api/courses` | GET、POST、PUT、DELETE | D1 |
-| 二手书 | `/api/books`、`/api/books/:id/status` | GET、POST、PUT、DELETE、PATCH | D1，R2 存封面 |
+| 教学楼与教室（公共只读） | `/api/buildings`、`/api/classrooms`、`/api/classrooms/:id/occupancy` | GET | D1，KV 缓存 |
+| 课程 | `/api/courses`、`/api/courses/:id` | GET、POST、PUT、DELETE | D1 |
+| 二手书 | `/api/books`、`/api/books/:id`、`/api/books/:id/status` | GET、POST、PUT、DELETE、PATCH | D1，R2 存封面 |
 | 收藏 | `/api/favorites` | GET、POST、DELETE | D1 |
+| 偏好 | `/api/preferences` | GET、PUT | D1 |
 | 求购心愿单（加分） | `/api/wishes` | GET、POST、DELETE | D1 |
-| 学期配置 | `/api/config` | GET、PUT | KV |
+| 学期配置 | `/api/config` | GET | KV |
 | 备份 | `/api/backup/export`、`/api/backup/import`、`/api/backup/reset` | GET、POST | R2 与 D1 |
-| 上传 | `/api/uploads` | POST | R2 |
+| 上传 | `/api/uploads`、`/api/uploads/*` | POST、GET | R2 |
 
 说明：未登录请求按内置演示账号的作用域处理，登录后切换为当前账号。
 
@@ -134,9 +161,10 @@ finalwork/
 
 ## 与其他角色的交接
 
-- 数据员：先约定教室数据字段、示例数据格式、导入导出文件格式与图片压缩规格，再进入实现。
-- 弱代码岗位：原型作为界面验收依据，测试用例与 bug 清单作为回归依据。
-- 组长：阶段产出与合并节奏、演示数据准备、风险上报。
+- 组长 / 后端（shld305）：负责排期、分支策略与 PR 合并；维护 D1 迁移、种子数据、后端 API 与接口契约。
+- 前端（pircil680）：按接口契约实现公共框架与三个业务模块界面，与后端同步前后端类型定义、备份文件格式与封面压缩规格。
+- 答辩 / 部署（HPPC114514）：负责 Cloudflare CI（Workers Builds 自动构建与持续部署流水线）、线上资源与远端迁移，准备答辩 PPT、演示脚本与演示数据。
+- 测试 / bug（2703393201）：维护测试用例与 bug 清单，作为验收与回归依据，协助核验数据完整性与线上环境可用性。
 
 ## 验收标准
 
@@ -153,11 +181,10 @@ finalwork/
 - 会话方案：HttpOnly Cookie + D1 会话表（本版采用），或改为签名令牌。
 - 演示账号细则：写操作范围（本版按全部可用处理，仅改演示数据）、演示数据何时重置（每次进入重置或手动恢复）、演示账号登录入口是否公开。
 - 二手书联系方式：课程要求支持复制联系方式，需确认联系方式对其他用户的可见范围。
-- 样式方案：Tailwind CSS 与响应式组件库二选一。
-- 仓库结构：前端与后端同仓（根目录前端 + `worker/`）还是前后端分目录。
+- 样式方案：已确定使用 Tailwind CSS（深色模式采用 `dark` class 策略）。
+- 仓库结构：已确定采用前后端分目录 Monorepo（`frontend/` 前端 + `worker/` 后端，根目录 npm workspaces 管理）。
 - 加分项优先级与取舍。
-- 部署准备：Cloudflare 账号、域名与额度由谁负责。
 
 ## 前端演示版进度
 
-frontend 分支使用根目录 Vite 工程与 Tailwind CSS。前端通过 src/models/api.ts 中的 Repository 封装本地账号与个人数据，endpoints 保留后端路径。公共教室由 src/models/data.ts 提供。正式接入时需将同步本地读写改为异步资源请求，接入服务端会话、公共教室查询、跨账号在售书目和图片上传，并确认联系方式可见范围。
+前端通过 `frontend/src/models/api.ts` 中的 Repository 封装本地账号与个人数据，保留上游接口类型与 API 路径。公共教室由 `frontend/src/models/data.ts` 提供。后续需接入服务端会话、公共教室查询、跨账号在售书目和图片上传，并确认联系方式可见范围。

@@ -1,0 +1,75 @@
+import { registerAuthRoutes } from './handlers/auth';
+import { registerBackupRoutes } from './handlers/backup';
+import { registerBookRoutes } from './handlers/books';
+import { registerClassroomRoutes } from './handlers/classrooms';
+import { registerConfigRoutes } from './handlers/config';
+import { registerCourseRoutes } from './handlers/courses';
+import { registerFavoriteRoutes } from './handlers/favorites';
+import { registerPreferenceRoutes } from './handlers/preferences';
+import { registerUploadRoutes } from './handlers/uploads';
+import { resolveCurrentUser } from './lib/auth';
+import { ApiError, fail } from './lib/http';
+import { createRouter } from './lib/router';
+
+const router = createRouter();
+registerAuthRoutes(router);
+registerCourseRoutes(router);
+registerBookRoutes(router);
+registerClassroomRoutes(router);
+registerFavoriteRoutes(router);
+registerPreferenceRoutes(router);
+registerConfigRoutes(router);
+registerUploadRoutes(router);
+registerBackupRoutes(router);
+
+const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
+
+// 前后端分离部署：回显请求来源并允许携带会话 Cookie
+function applyCors(response: Response, request: Request): Response {
+  const origin = request.headers.get('origin');
+  if (origin) {
+    response.headers.set('access-control-allow-origin', origin);
+    response.headers.set('access-control-allow-credentials', 'true');
+    response.headers.append('vary', 'Origin');
+  }
+  response.headers.set('access-control-allow-methods', ALLOWED_METHODS);
+  response.headers.set('access-control-allow-headers', 'content-type');
+  response.headers.set('access-control-max-age', '86400');
+  return response;
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const startedAt = Date.now();
+    const url = new URL(request.url);
+    let userId: string | null = null;
+    let response: Response;
+
+    try {
+      if (request.method === 'OPTIONS') {
+        response = new Response(null, { status: 204 });
+      } else {
+        const matched = url.pathname.startsWith('/api/') ? router.match(request.method, url.pathname) : null;
+        if (!matched) throw new ApiError(404, 'NOT_FOUND', '接口不存在');
+        const { user, sessionHash } = await resolveCurrentUser(request, env);
+        userId = user.id;
+        response = await matched.handler({ request, env, url, params: matched.params, user, sessionHash });
+      }
+    } catch (error) {
+      response = fail(error);
+    }
+
+    applyCors(response, request);
+    console.log(
+      JSON.stringify({
+        level: 'info',
+        method: request.method,
+        path: url.pathname,
+        status: response.status,
+        durationMs: Date.now() - startedAt,
+        userId,
+      }),
+    );
+    return response;
+  },
+} satisfies ExportedHandler<Env>;

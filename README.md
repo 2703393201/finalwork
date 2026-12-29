@@ -1,29 +1,100 @@
 # 校园生活通
 
-Vue 3、TypeScript、Vue Router 和 Tailwind CSS 构建的课程作业前端。默认进入演示账号，课表、教室占用和书目均为示例。
+“校园生活通”是 AI 辅助编程课程的期末作业，整合课程表、自习室查询和二手书信息板三个模块。项目采用前后端分目录 Monorepo 结构（根目录 npm workspaces 统一管理）：前端使用 Vue 3 + TypeScript（MVVM 分层），后端基于 Cloudflare Workers，存储使用 D1、KV 和 R2。
+
+## 目录结构
+
+```text
+finalwork/
+├─ .editorconfig    编辑器格式规范
+├─ .gitignore       Git 忽略规则
+├─ .nvmrc           Node 基线版本（22.14.0）
+├─ AGENTS.md        项目入口指引与协作约束
+├─ README.md        项目说明
+├─ package.json     根 npm workspaces 与统一脚本
+├─ wrangler.toml    Cloudflare Workers 统一配置（含 Static Assets）
+├─ scripts/         构建辅助脚本（如 prepare-wrangler.mjs）
+├─ docs/            需求、技术栈、分工、实现计划与执行方案
+├─ frontend/        Vue 3 + TS + Vite + Tailwind 前端工程
+└─ worker/          Cloudflare Workers 后端（源码、D1 迁移与种子数据）
+```
+
+## 当前进度
+
+- 后端（`worker/`）已完成阶段 0～5 的必做接口与数据隔离专项验证，包含账号鉴权、课程、教室与占用分布、二手书、收藏、学期配置、个人偏好、封面上传与读取、备份导出/导入/清空接口。
+- 前端（`frontend/`）已实现课程表、自习室、二手书、账号和备份的本地演示。当前使用 localStorage，尚未与 Worker 联调。模拟登录仅供试用，请勿使用真实密码。
+- 验证记录见 [docs/tech-stack-plan.md](docs/tech-stack-plan.md) 第 10 节。
 
 ## 本地运行
 
-使用 Node.js 24 或更高版本。在仓库根目录执行以下命令，打开终端输出的本机地址。
+项目基线 Node 版本为 `22.14.0`，`worker/package.json` 已将 `wrangler` 锁定为 `4.170.0`（4.172.1 要求 Node ≥ 22.19.0）。以下命令均在仓库根目录执行：
 
-```sh
-npm ci
-npm run dev
+```bash
+# 安装全部工作区依赖
+npm install
+
+# 应用本地 D1 迁移
+npm run worker:migrate:local
+
+# 启动后端本地开发服务（http://127.0.0.1:8787）
+npm run dev:worker
+
+# 启动前端开发服务（http://127.0.0.1:5173，/api 代理到 8787）
+npm run dev:frontend
+
+# 运行规则测试，界面测试需要先启动前端并安装 Google Chrome
+npm test
+npm run test:ui
+
+# 前后端类型检查
+npm run typecheck
+
+# 前端构建
+npm run build
+
+# 后端打包检查（不实际部署）
+npm run worker:deploy:dry
 ```
 
-- `npm run build` 执行严格类型检查，并构建到 `dist/`。
-- `npm test` 检查课表冲突、教室时段和备份校验。
-- 保持开发服务器在 `http://127.0.0.1:5173` 运行后，执行 `npm run test:ui`。需要本机安装 Google Chrome。测试使用独立浏览器上下文，截图保存到系统临时目录。
+`wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 当前为本地开发占位值。使用 Cloudflare Workers Builds（Git 集成）部署时，通过构建变量注入真实 ID（见下文），无需将账号资源 ID 提交到仓库。调整绑定后执行 `npm run worker:types` 并提交 `worker/worker-configuration.d.ts`。
 
-## 试用路径
+## Cloudflare Workers Builds（Git 集成）部署配置
 
-1. 在课程表切换周次，点击课程块编辑，通过「校准周次」匹配当前学期进度。
-2. 在自习室选择星期和节次，切到楼层矩阵查看全部状态，点击教室查看全天占用。
-3. 在二手书发布教材，点击书目查看详情、复制联系方式或下架。
-4. 在设置中导出 JSON 备份，再清空或恢复示例数据。点击账号入口可创建本地测试账号。
+项目采用 **Workers + Static Assets** 同域统一部署（`/api/*` 优先走 Worker，其余静态资源与 SPA 路由直接由边缘静态资源层托管），在 Cloudflare 控制台 `Workers & Pages` → 目标 Worker → `Settings` → `Build` 中按以下配置填写：
 
-## 接入说明
+| 配置项 | 值 |
+|---|---|
+| Worker 名称 | `finalwork`（与根目录 `wrangler.toml` 的 `name` 一致） |
+| Root directory | `/` |
+| Build command | `npm run build:cf` |
+| Deploy command | `npx wrangler deploy` |
 
-- `src/views/` 负责页面，`src/components/` 提供公共组件，`src/viewmodels/` 处理交互和状态，`src/models/` 定义模型、模拟数据、存储适配器和 API 路径。
-- 当前仅使用浏览器 localStorage。不同设备、浏览器和站点地址之间不会同步。模拟登录无法提供服务端访问控制，请勿使用真实密码或敏感信息。
-- [前端约定](docs/common.md) 记录备份与数据边界。[实现计划](docs/implementation-plan.md) 描述后续 Cloudflare 接入，尚未部署后端。
+在 `Settings` → `Build` → `Variables and secrets` 中添加构建变量（由于 Wrangler 不支持在 `wrangler.toml` 内直接插值 `${VAR}`，构建命令会调用 [scripts/prepare-wrangler.mjs](scripts/prepare-wrangler.mjs) 自动注入）：
+
+| 变量名 | 是否必填 | 说明 |
+|---|---|---|
+| `D1_DATABASE_ID` | 必填 | `wrangler d1 create finalwork` 生成的 D1 数据库 UUID |
+| `KV_NAMESPACE_ID` | 必填 | `wrangler kv namespace create CONFIG` 生成的 KV Namespace ID |
+| `D1_DATABASE_NAME` | 可选 | 默认 `finalwork` |
+| `R2_BUCKET_NAME` | 可选 | 默认 `finalwork-assets`（需先在账号中创建同名 R2 桶） |
+| `WORKER_NAME` | 可选 | 默认 `finalwork` |
+
+首次部署前请在本地执行：
+
+1. 在 Node `22.14.0` 环境下运行 `npm install`，提交生成的 `package-lock.json` 以保证 CI 可复现构建。
+2. 对远端 D1 数据库应用一次迁移：
+   ```bash
+   D1_DATABASE_ID=<真实ID> KV_NAMESPACE_ID=<真实ID> node scripts/prepare-wrangler.mjs
+   npx wrangler d1 migrations apply finalwork --remote -c wrangler.deploy.toml
+   ```
+
+## 文档入口
+
+- [AGENTS.md](AGENTS.md)：项目规则、约束与文档目录。
+- [docs/tech-stack.md](docs/tech-stack.md)：技术栈与架构约束。
+- [docs/common.md](docs/common.md)：公共基础功能与数据划分边界。
+- [docs/interactions.md](docs/interactions.md)：通用交互规则与边界场景。
+- [docs/schedule.md](docs/schedule.md)、[docs/classroom.md](docs/classroom.md)、[docs/books.md](docs/books.md)：三个模块的功能说明。
+- [docs/team.md](docs/team.md)：四人团队分工与协作约定。
+- [docs/implementation-plan.md](docs/implementation-plan.md)：实现计划。
+- [docs/tech-stack-plan.md](docs/tech-stack-plan.md)：前后端技术职责细化与执行方案。
