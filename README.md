@@ -25,6 +25,20 @@ finalwork/
 - 前端（`frontend/`）已实现课程表、自习室、二手书、账号和备份的本地演示。当前使用 localStorage，尚未与 Worker 联调。模拟登录仅供试用，请勿使用真实密码。
 - 验证记录见 [docs/tech-stack-plan.md](docs/tech-stack-plan.md) 第 10 节。
 
+## 页面演示与后端验证
+
+只试用页面时，安装依赖后运行 `npm run dev:frontend` 即可。页面使用当前浏览器的模拟账号与示例数据。启动 Worker 后，页面仍使用本地数据，浏览器里的账号和备份不能直接用于 Worker。
+
+验证后端时，先按下文执行本地迁移并启动 Worker，再在另一个终端请求以下只读接口。
+
+```sh
+curl http://127.0.0.1:8787/api/auth/me
+curl http://127.0.0.1:8787/api/config
+curl 'http://127.0.0.1:8787/api/classrooms?weekday=1&startSection=1&endSection=2&onlyFree=false'
+```
+
+未携带有效会话时，身份接口返回的 `data.isDemo` 为 true。所有未登录访问者共用一个后端演示账号，修改或清空其数据会影响其他演示用户。联调请参阅 [Worker 接口契约](docs/tech-stack-plan.md#5-worker-接口契约) 和[备份与账号边界](docs/common.md)。
+
 ## 本地运行
 
 项目基线 Node 版本为 `22.14.0`，`worker/package.json` 已将 `wrangler` 锁定为 `4.170.0`（4.172.1 要求 Node ≥ 22.19.0）。以下命令均在仓库根目录执行：

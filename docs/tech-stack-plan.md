@@ -11,7 +11,7 @@
 | 前端 | Vue 3（Composition API）+ TypeScript 严格模式，MVVM 分层 | [tech-stack.md](tech-stack.md) |
 | 样式方案 | Tailwind CSS，深色模式使用 `dark` class 策略 | 本轮确认 |
 | 后端 | Cloudflare Workers；Durable Objects 仅在需要强一致或并发串行化时启用 | [tech-stack.md](tech-stack.md) |
-| 存储 | D1 关系数据、KV 配置与缓存、R2 图片与文件 | [tech-stack.md](tech-stack.md) |
+| 存储 | D1 关系数据、KV 学期配置、R2 图片与文件 | [tech-stack.md](tech-stack.md) |
 | 账号 | 注册 / 登录 / 登出；HttpOnly Cookie + D1 会话表；密码加盐哈希 | [implementation-plan.md](implementation-plan.md) |
 | 演示账号 | 未登录自动以演示账号进入，预置示例数据，操作只影响演示数据 | [common.md](common.md) |
 | 仓库结构 | 前后端分目录 Monorepo（`frontend/` 前端 + `worker/` 后端，根目录 npm workspaces 管理） | 本轮确认 |
@@ -81,8 +81,8 @@ finalwork/
 
 | 表 | 字段要点 | 说明 |
 |---|---|---|
-| `users` | id、username、password_hash、password_salt、is_demo、created_at | 演示账号为内置记录，`is_demo` 标记 |
-| `sessions` | id、token_hash、user_id、expires_at、created_at | 会话令牌只存哈希 |
+| `users` | id、username、password_hash、password_salt、is_demo、seeded、created_at | 演示账号为内置记录，`is_demo` 标记 |
+| `sessions` | id、user_id、expires_at、created_at | id 保存会话令牌的哈希 |
 
 ### 4.2 D1 公共基础表（无用户归属，仅后端维护）
 
@@ -100,37 +100,70 @@ finalwork/
 | `books` | id、user_id、title、author、course_name、price、condition、contact、description、cover_key、status、created_at、updated_at | `user_id` 为发布者；`status` 取在售 / 已售 / 已下架；`condition` 取全新 / 九成新 / 八成新 / 七成及以下 |
 | `favorites` | id、user_id、target_type、target_id、created_at | `target_type` 取 classroom / book |
 | `preferences` | user_id、theme、current_week、schedule_view、classroom_view、books_view、updated_at | 主题、当前周次覆盖值与各模块视图模式 |
-| `wishes`（加分） | id、user_id、course_name、expected_price、contact、created_at | 求购心愿单 |
 
 ### 4.4 KV 与 R2
 
-- KV：学期全局配置（默认周次、作息时间表即节次与起止时间对应关系）、教学楼元数据缓存、教室空闲快照。
-- R2 对象键：`covers/{bookId}/{uuid}` 二手书封面、`floor-plans/{buildingId}/{floor}` 楼层平面示意图、`backups/{userId}/{timestamp}.json` 导出文件、`imports/{userId}/{uuid}` 教务课表导入文件；文件元数据与对象键保存在 D1 关联查询。
+- Worker 从 KV 绑定 `CONFIG` 读取 `semester:config`。未配置时使用第 1 周和 12 节默认作息，见 [config.ts](../worker/src/lib/config.ts)。教学楼与教室占用从 D1 查询。
+- R2 绑定 `BUCKET` 保存 `covers/{userId}/{uuid}.{ext}` 和 `backups/{userId}/{timestamp}.json`。书目通过 D1 的 `cover_key` 引用封面。
+- 当前迁移和路由均未包含求购心愿单。楼层平面图和教务课表导入也属于后续功能。
 
-## 5. 接口契约（细化）
+## 5. Worker 接口契约
 
-统一约定（待评审后同步 [implementation-plan.md](implementation-plan.md)）：
+路由在 [Worker 入口](../worker/src/index.ts) 注册，处理逻辑见 [handlers](../worker/src/handlers/)。以下路径均含 `/api` 前缀。页面目前使用本地数据，下面的请求可以直接向本地 Worker 发送。
 
-- 响应结构统一为 `{ data, error }`，成功时 `error` 为 `null`；失败时 `error` 含 `code` 与 `message`，前端按 `code` 决定提示文案。
-- 列表接口支持 `page` 与 `pageSize`，响应返回 `total`。
-- 写接口要求会话；未登录请求按演示账号作用域处理。
+- [JSON 响应](../worker/src/lib/http.ts) 成功时为 `{ data, error: null }`，失败时为 `{ data: null, error: { code, message, details } }`。字段错误列表中的每项含 `field` 和 `message`，无明细时 `details` 为 null。封面读取成功直接返回图片。
+- 教室、书目、收藏列表按 `page` 和 `pageSize` 分页，默认第 1 页、每页 20 条，每页最多 100 条。`data` 含 `items`、`total`、`page` 和 `pageSize`。课程和教学楼列表直接在 `data` 中返回数组。
+- 当前账号由 [会话解析逻辑](../worker/src/lib/auth.ts) 决定。无有效会话时使用共享演示账号。业务写入同样适用，详见[账号与备份](common.md)。
 
-| 资源 | 路径 | 方法 | 权限 | 说明 | 存储 |
-|---|---|---|---|---|---|
-| 账号 | `/api/auth/register`、`/api/auth/login`、`/api/auth/logout` | POST | 公开 / 公开 / 任意 | 注册、登录、登出 | D1 |
-| 当前身份 | `/api/auth/me` | GET | 任意 | 未登录返回演示账号身份 | D1 |
-| 教学楼 | `/api/buildings` | GET | 公开只读 | 教学楼列表 | D1，KV 缓存 |
-| 教室 | `/api/classrooms` | GET | 公开只读 | 支持 weekday、startSection、endSection、buildingId、hasSocket、q、sort、page、pageSize | D1，KV 缓存 |
-| 教室占用 | `/api/classrooms/:id/occupancy` | GET | 公开只读 | 指定星期全天各节次占用分布（本方案新增） | D1 |
-| 课程 | `/api/courses`、`/api/courses/:id` | GET、POST、PUT、DELETE | 仅本人 | 按当前账号读写 | D1 |
-| 二手书 | `/api/books` | GET、POST | GET 所有人可见；POST 需会话 | 列表支持 q、minPrice、maxPrice、condition、status、onlyFavorites、sort、page、pageSize | D1，R2 存封面 |
-| 二手书条目 | `/api/books/:id`、`/api/books/:id/status` | GET、PUT、DELETE、PATCH | GET 公开可见在售书目（发布者可见本人非在售书目）；写仅发布者 | 详情、编辑、删除、标记已售 / 下架与重新上架 | D1 |
-| 收藏 | `/api/favorites` | GET、POST、DELETE | 仅本人 | `targetType` 取 classroom / book | D1 |
-| 偏好 | `/api/preferences` | GET、PUT | 仅本人 | 主题、当前周次覆盖值、视图模式（本方案新增） | D1 |
-| 求购心愿单（加分） | `/api/wishes` | GET、POST、DELETE | 列表可见；写仅本人 | 求购信息 | D1 |
-| 学期配置 | `/api/config` | GET | 公开只读 | 默认周次与作息时间表；写入由后端维护 | KV |
-| 备份 | `/api/backup/export`、`/api/backup/import`、`/api/backup/reset` | GET、POST | 仅本人 | 导出、导入恢复、清空（回到空白或恢复示例） | R2 与 D1 |
-| 上传 | `/api/uploads`、`/api/uploads/*` | POST、GET | POST 需会话；GET 公开 | 上传校验文件类型与体积上限后写入 R2；`GET /api/uploads/*` 公开读取封面图 | R2 |
+### 账号、配置与偏好
+
+| 方法与路径 | 请求与结果 |
+|---|---|
+| `POST /api/auth/register` | 提交 username、password，成功返回 201 并设置会话 |
+| `POST /api/auth/login` | 提交 username、password，返回 id、username、isDemo 并设置会话 |
+| `POST /api/auth/logout` | 清除会话和 Cookie，返回 loggedOut |
+| `GET /api/auth/me` | 返回当前身份 id、username、isDemo |
+| `GET /api/config` | 返回全局 currentWeek 和 sections，每节含 section、start、end |
+| `GET /api/preferences` | 读取个人偏好，缺省值见 [preferences.ts](../worker/src/handlers/preferences.ts) |
+| `PUT /api/preferences` | 合并指定字段，返回更新后的偏好。currentWeek 可取 1～20 或 null |
+
+### 课程与自习室
+
+| 方法与路径 | 请求与结果 |
+|---|---|
+| `GET /api/courses` | 返回当前账号全部课程，前端按周次过滤 |
+| `POST /api/courses` | 按[课程字段](schedule.md)新增，返回 201 和课程记录 |
+| `PUT /api/courses/:id` | 按相同字段更新本人课程 |
+| `DELETE /api/courses/:id` | 删除本人课程 |
+| `GET /api/buildings` | 返回教学楼 id、name、sortOrder |
+| `GET /api/classrooms` | 按[教室查询参数](classroom.md)筛选，收藏优先，排序后分页 |
+| `GET /api/classrooms/:id/occupancy` | 可选 weekday，默认使用北京时间当天。返回 classroom、weekday、sections |
+
+### 书目、封面与收藏
+
+| 方法与路径 | 请求与结果 |
+|---|---|
+| `GET /api/books` | 见[书目筛选与可见范围](books.md) |
+| `POST /api/books` | 新书默认为 on_sale，返回 201 和书目 |
+| `GET /api/books/:id` | 返回可见书目的详情 |
+| `PUT /api/books/:id` | 发布者更新书目信息 |
+| `PATCH /api/books/:id/status` | 发布者提交 status，取 on_sale、sold 或 off_shelf |
+| `DELETE /api/books/:id` | 发布者删除书目 |
+| `POST /api/uploads` | multipart/form-data 的 file 字段上传封面，返回 key、url |
+| `GET /api/uploads/*` | 用返回的 url 公开读取封面，不提供备份下载 |
+| `GET /api/favorites` | 可用 targetType 筛选，仅列出当前账号仍可见的收藏 |
+| `POST /api/favorites` | JSON 提交 targetType 和 targetId。类型为 classroom 或 book，重复收藏返回原记录 |
+| `DELETE /api/favorites` | 在 URL 查询参数中传 targetType 和 targetId |
+
+### 备份
+
+| 方法与路径 | 请求与结果 |
+|---|---|
+| `GET /api/backup/export` | 返回版本 1 的备份对象，同时在 R2 存档 |
+| `POST /api/backup/import` | 请求体直接传导出响应的 data，返回 imported 与 skipped 统计 |
+| `POST /api/backup/reset` | 提交 mode，取 empty 或 sample，返回 mode、removed 和 seeded |
+
+导入会替换当前账号数据。字段和封面恢复限制见[备份与重置](common.md)。
 
 ## 6. 前端分层与通用能力
 
@@ -160,7 +193,7 @@ finalwork/
 - 教室空闲判定：在所选星期与节次区间内，教室无占用记录且处于开放时间为“空闲”；有占用记录为“占用”；不在开放时间为“未开放”。色块矩阵视图按这三态渲染，并标注插座与收藏状态。
 - 自习室排序：已收藏教室始终置顶，其后按所选维度排序（座位数降序、距宿舍距离升序、距图书馆距离升序）。
 - 二手书检索：关键词同时匹配书名、作者与对应课程；组合筛选叠加价格区间、成色、售卖状态（全部 / 仅看在售 / 已售）与“仅看已收藏”。
-- 权限边界：课程、收藏、偏好仅本人读写；二手书在售条目对所有用户可见（含未登录演示账号），编辑、删除、上下架仅限发布者；教学楼与教室只读。
+- 权限边界：课程、收藏、偏好仅本人读写；二手书在售和已售条目对所有用户可见（含未登录演示账号），编辑、删除、上下架仅限发布者；教学楼与教室只读。
 
 ## 8. 多端适配约定
 
@@ -261,7 +294,7 @@ finalwork/
 
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
 |---|---|---|---|---|
-| T5-1 | 示例数据填充：演示账号预置；个人账号无数据时自动填充 | 示例数据、填充逻辑 | 前后端确认示例数据格式 | 首次打开即可看到示例课表与示例二手书 |
+| T5-1 | 示例数据填充：未初始化账号首次读取课程或书目列表时填充，主动清空后保持空白 | 示例数据、填充逻辑 | 前后端确认示例数据格式 | 首次打开即可看到示例课表与示例二手书 |
 | T5-2 | 导出与导入恢复 | 备份接口、文件格式 | T5-1 | 导出可再导入还原，仅含当前账号个人数据 |
 | T5-3 | 清空个人数据：回到空白或恢复示例 | 清空接口、二次确认 | T5-2 | 清空前必须二次确认 |
 | T5-4 | 数据隔离专项验证 | 验证记录 | T5-3 | 公共基础数据前后一致，跨账号不可见 |
@@ -311,7 +344,7 @@ finalwork/
 
 回归：书目 111 项、收藏 97 项、上传 86 项、配置与偏好 92 + 13 项、备份 133 项全部通过。
 
-已知边界：备份文件不含图片内容，清空会删除封面对象，之后导入时原封面引用被丢弃并计入 `skipped.covers`；收藏他人书目时，导入后仅在对方书目仍在售时保留。
+已知边界：备份文件不含图片内容，清空会删除封面对象，之后导入时原封面引用被丢弃并计入 `skipped.covers`；收藏他人书目时，导入后仅在对方书目仍存在且未下架时保留。
 
 ## 11. 协作与交接
 
@@ -330,14 +363,9 @@ finalwork/
 
 ## 13. 风险与待确认事项
 
-- 登录标识用用户名还是邮箱；是否需要邮箱验证与找回密码。
-- 会话方案是否确认为 HttpOnly Cookie + D1 会话表。
-- 演示账号细则：写操作范围、演示数据重置时机、演示账号入口是否公开。
-- 二手书联系方式对其他用户的可见范围。
 - 加分项优先级与取舍。
 - D1 与 KV 的绑定 ID 目前为本地占位值，账号就绪后在 Cloudflare Workers Builds 构建变量中配置 `D1_DATABASE_ID` 与 `KV_NAMESPACE_ID`（构建时由 `scripts/prepare-wrangler.mjs` 注入根 `wrangler.toml`）。
 - wrangler 版本与 Node 版本：当前 Node v22.14.0 可运行 wrangler 4.170.0，最新 4.172.1 要求 Node ≥ 22.19.0，需要锁定版本或升级 Node。
-- 本方案新增的 `/api/preferences`、`/api/classrooms/:id/occupancy` 与统一响应结构需评审后同步 [implementation-plan.md](implementation-plan.md)。
 - 教室占用数据是否需要周次维度；当前按学期静态数据处理。
 
 ## 14. 变更约束
