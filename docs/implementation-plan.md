@@ -157,3 +157,7 @@ finalwork/
 - 仓库结构：前端与后端同仓（根目录前端 + `worker/`）还是前后端分目录。
 - 加分项优先级与取舍。
 - 部署准备：Cloudflare 账号、域名与额度由谁负责。
+
+## 前端演示版进度
+
+frontend 分支使用根目录 Vite 工程与 Tailwind CSS。前端通过 src/models/api.ts 中的 Repository 封装本地账号与个人数据，endpoints 保留后端路径。公共教室由 src/models/data.ts 提供。正式接入时需将同步本地读写改为异步资源请求，接入服务端会话、公共教室查询、跨账号在售书目和图片上传，并确认联系方式可见范围。
