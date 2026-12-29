@@ -1,17 +1,10 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
-import HomeView from '@/views/HomeView.vue';
-
-const routes: RouteRecordRaw[] = [
-  {
-    path: '/',
-    name: 'home',
-    component: HomeView,
-  },
+import { createRouter, createWebHistory } from "vue-router";
+import Schedule from "@/views/Schedule.vue";
+import Rooms from "@/views/Rooms.vue";
+import Books from "@/views/Books.vue";
+const routes = [
+  { path: "/", name: "课程表", component: Schedule },
+  { path: "/rooms", name: "自习室", component: Rooms },
+  { path: "/books", name: "二手书", component: Books },
 ];
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes,
-});
-
-export default router;
+export default createRouter({ history: createWebHistory(), routes });

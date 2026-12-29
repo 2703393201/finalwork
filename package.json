@@ -24,7 +24,9 @@
     "worker:migrate:remote": "wrangler d1 migrations apply finalwork --remote",
     "worker:deploy:dry": "npm run build:frontend && wrangler deploy --dry-run",
     "worker:deploy": "wrangler deploy",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "npm --workspace=frontend test",
+    "test:ui": "npm --workspace=frontend run test:ui"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

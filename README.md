@@ -15,15 +15,29 @@ finalwork/
 ├─ wrangler.toml    Cloudflare Workers 统一配置（含 Static Assets）
 ├─ scripts/         构建辅助脚本（如 prepare-wrangler.mjs）
 ├─ docs/            需求、技术栈、分工、实现计划与执行方案
-├─ frontend/        Vue 3 + TS + Vite + Tailwind 前端工程（T0-1 骨架）
+├─ frontend/        Vue 3 + TS + Vite + Tailwind 前端工程
 └─ worker/          Cloudflare Workers 后端（源码、D1 迁移与种子数据）
 ```
 
 ## 当前进度
 
 - 后端（`worker/`）已完成阶段 0～5 的必做接口与数据隔离专项验证，包含账号鉴权、课程、教室与占用分布、二手书、收藏、学期配置、个人偏好、封面上传与读取、备份导出/导入/清空接口。
-- 前端（`frontend/`）已完成 T0-1 工程骨架初始化，阶段 1 公共框架与业务页面待实现。
+- 前端（`frontend/`）已实现课程表、自习室、二手书、账号和备份的本地演示。当前使用 localStorage，尚未与 Worker 联调。模拟登录仅供试用，请勿使用真实密码。
 - 验证记录见 [docs/tech-stack-plan.md](docs/tech-stack-plan.md) 第 10 节。
+
+## 页面演示与后端验证
+
+只试用页面时，安装依赖后运行 `npm run dev:frontend` 即可。页面使用当前浏览器的模拟账号与示例数据。启动 Worker 后，页面仍使用本地数据，浏览器里的账号和备份不能直接用于 Worker。
+
+验证后端时，先按下文执行本地迁移并启动 Worker，再在另一个终端请求以下只读接口。
+
+```sh
+curl http://127.0.0.1:8787/api/auth/me
+curl http://127.0.0.1:8787/api/config
+curl 'http://127.0.0.1:8787/api/classrooms?weekday=1&startSection=1&endSection=2&onlyFree=false'
+```
+
+未携带有效会话时，身份接口返回的 `data.isDemo` 为 true。所有未登录访问者共用一个后端演示账号，修改或清空其数据会影响其他演示用户。联调请参阅 [Worker 接口契约](docs/tech-stack-plan.md#5-worker-接口契约) 和[备份与账号边界](docs/common.md)。
 
 ## 本地运行
 
@@ -41,6 +55,10 @@ npm run dev:worker
 
 # 启动前端开发服务（http://127.0.0.1:5173，/api 代理到 8787）
 npm run dev:frontend
+
+# 运行规则测试，界面测试需要先启动前端并安装 Google Chrome
+npm test
+npm run test:ui
 
 # 前后端类型检查
 npm run typecheck
