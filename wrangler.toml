@@ -1,0 +1,43 @@
+name = "finalwork"
+main = "worker/src/index.ts"
+compatibility_date = "2026-12-01"
+
+# 前端 SPA 静态资源托管（Cloudflare Workers Static Assets）
+# /api/* 优先进入 Worker，其余静态文件与前端路由由边缘静态资源层直接处理
+[assets]
+directory = "frontend/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# 以下绑定 ID 为本地开发占位值。
+# 使用 Cloudflare Workers Builds（Git 集成）部署时，请在 Cloudflare 后台
+# Settings -> Build -> Variables and secrets 配置构建变量：
+#   D1_DATABASE_ID   （必填，对应 wrangler d1 create finalwork 生成的 UUID）
+#   KV_NAMESPACE_ID  （必填，对应 wrangler kv namespace create CONFIG 生成的 ID）
+#   D1_DATABASE_NAME （可选，默认 finalwork）
+#   R2_BUCKET_NAME   （可选，默认 finalwork-assets）
+# 构建命令 npm run build:cf 会调用 scripts/prepare-wrangler.mjs 自动注入真实 ID，避免将账号资源 ID 硬编码提交到仓库。
+
+[[d1_databases]]
+binding = "DB"
+database_name = "finalwork"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "worker/migrations"
+
+[[kv_namespaces]]
+binding = "CONFIG"
+id = "00000000000000000000000000000000"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "finalwork-assets"
+
+# 日志与追踪：配合 worker/src/index.ts 的结构化 JSON 日志
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+
+[observability.traces]
+enabled = true

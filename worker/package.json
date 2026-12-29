@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "node -e \"require('node:fs').mkdirSync('../frontend/dist', { recursive: true })\" && wrangler dev -c ../wrangler.toml",
     "typecheck": "tsc -p tsconfig.json",
-    "types": "wrangler types",
-    "db:migrate:local": "wrangler d1 migrations apply finalwork --local",
-    "deploy:dry": "wrangler deploy --dry-run",
-    "deploy": "wrangler deploy"
+    "types": "wrangler types worker-configuration.d.ts -c ../wrangler.toml",
+    "db:migrate:local": "wrangler d1 migrations apply finalwork --local -c ../wrangler.toml",
+    "db:migrate:remote": "wrangler d1 migrations apply finalwork --remote -c ../wrangler.toml",
+    "deploy:dry": "wrangler deploy --dry-run -c ../wrangler.toml",
+    "deploy": "wrangler deploy -c ../wrangler.toml"
   },
   "devDependencies": {
     "typescript": "^5.8.0",
