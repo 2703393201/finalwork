@@ -1,6 +1,6 @@
 # 技术栈职责与执行方案
 
-本文件是技术栈角色（shld305）的职责细化与可执行实施方案，依据 [team.md](team.md) 的角色分工、[tech-stack.md](tech-stack.md) 的技术约束与 [implementation-plan.md](implementation-plan.md) 的阶段划分编写。[implementation-plan.md](implementation-plan.md) 回答“分几个阶段、产出什么”，本文件回答“每个阶段具体做哪些任务、代码放哪里、怎么验收”。
+本文件是前后端开发（组长 / 后端 `shld305`、前端 `pircil680`）的职责细化与可执行实施方案，依据 [team.md](team.md) 的角色分工、[tech-stack.md](tech-stack.md) 的技术约束与 [implementation-plan.md](implementation-plan.md) 的阶段划分编写。[implementation-plan.md](implementation-plan.md) 回答“分几个阶段、产出什么”，本文件回答“每个阶段具体做哪些任务、代码放哪里、怎么验收”。
 
 当前状态：后端（`worker/`）已完成阶段 0～5 的必做接口与数据隔离专项验证；前端（`frontend/`）已完成 T0-1 工程骨架初始化，阶段 1 公共框架与业务页面尚未开始，后续按任务编号继续推进，先完成全部必做功能，再补加分项。
 
@@ -29,7 +29,7 @@
 | 自习室模块 | 教室展示、核心与组合筛选、多维排序、收藏置顶、双视图、全天占用分布 | `ClassroomView` 及相关 ViewModel、教室接口 | [classroom.md](classroom.md) | 筛选结果正确，收藏置顶生效，两种视图数据一致 |
 | 二手书模块 | 发布与状态管理、双视图、搜索与组合筛选、收藏、详情弹窗与复制联系方式、封面上传 | `BooksView` 及相关 ViewModel、书目与上传接口 | [books.md](books.md) | 仅发布者可编辑删除与上下架；筛选组合结果正确 |
 | 后端与存储 | 路由、参数校验、错误处理、跨域；D1 / KV / R2 分工；上传校验；数据隔离 | `worker/src`、`worker/migrations` | [tech-stack.md](tech-stack.md) | 公共基础表与个人数据表分离；上传前校验类型与体积 |
-| 把关与协作 | 代码结构与命名统一、契约与文档同步、跨模块依赖标注；与数据员、弱代码岗位、组长交接 | 评审记录、文档更新 | [team.md](team.md) | 字段或接口变更时前后端类型与 `docs/` 同步更新 |
+| 把关与协作 | 代码结构与命名统一、契约与文档同步、跨模块依赖标注；由组长 / 后端（shld305）把关，前后端、答辩 / 部署（HPPC114514）与测试 / bug（2703393201）按阶段交接 | 评审记录、文档更新 | [team.md](team.md) | 字段或接口变更时前后端类型与 `docs/` 同步更新 |
 
 ## 3. 目录结构与命名约定
 
@@ -38,6 +38,9 @@ finalwork/
 ├─ .editorconfig             编辑器格式规范
 ├─ .nvmrc                    Node 基线版本（22.14.0）
 ├─ package.json              根 npm workspaces 与统一脚本
+├─ wrangler.toml             Cloudflare Workers 统一配置（含 Static Assets）
+├─ scripts/
+│  └─ prepare-wrangler.mjs   构建期注入 Workers Builds 变量到 wrangler.toml
 ├─ docs/                     文档
 ├─ frontend/                 前端（T0-1 骨架已就绪）
 │  ├─ index.html
@@ -62,8 +65,7 @@ finalwork/
    ├─ migrations/            D1 迁移脚本
    ├─ seed/                  公共基础数据与示例种子数据
    ├─ tsconfig.json          后端类型检查配置
-   ├─ worker-configuration.d.ts  `wrangler types` 生成的绑定类型
-   └─ wrangler.toml          绑定配置
+   └─ worker-configuration.d.ts  `wrangler types` 生成的绑定类型
 ```
 
 命名约定：
@@ -172,7 +174,7 @@ finalwork/
 
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
 |---|---|---|---|---|
-| T0-1 | 前端工程初始化：Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS，配置类型检查与构建脚本 | `frontend/` 工程骨架与根 `package.json` | 组长确定分支策略 | 本地可启动，类型检查与构建通过 |
+| T0-1 | 前端工程初始化：Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS，配置类型检查与构建脚本 | `frontend/` 工程骨架与根 `package.json` | 组长 / 后端（shld305）确定分支策略 | 本地可启动，类型检查与构建通过 |
 | T0-2 | 后端工程初始化：`worker/` 与 `wrangler.toml`，绑定 D1、KV、R2，设置 `compatibility_date` | `worker/` 骨架、绑定配置 | T0-1 可并行 | 本地可启动，绑定类型生成无错 |
 | T0-3 | 约定落地：目录、命名、提交信息、接口响应结构与错误码 | 本文件第 3、5 节 + 代码内配置 | T0-1、T0-2 | 约定评审通过并写入文档 |
 
@@ -185,14 +187,14 @@ finalwork/
 | 目标 | 前端可开发、可类型检查、可构建 | 后端可本地运行、绑定可用 |
 | 技术内容 | Vite + Vue 3 + TypeScript 严格模式 + Tailwind CSS（`dark` class 策略） | Cloudflare Workers + `wrangler.toml`，绑定 D1、KV、R2，设置 `compatibility_date` |
 | 产出物 | `frontend/` 目录（`package.json`、TS 与 Vite 配置、Tailwind 入口）与根 workspaces 配置 | `worker/` 目录（`package.json`、骨架、绑定配置、环境绑定类型） |
-| 前置依赖 | 组长确定分支策略 | 无硬依赖，可与 T0-1 并行 |
+| 前置依赖 | 组长 / 后端（shld305）确定分支策略 | 无硬依赖，可与 T0-1 并行 |
 | 完成判据 | 本地可启动，类型检查与构建通过 | 本地可启动，绑定类型生成无错 |
 | 验收命令 | `npm run dev:frontend`、`npm run typecheck:frontend`、`npm run build` | `npm run dev:worker`、`npm run worker:types`、`npm run worker:deploy:dry` |
 | 外部依赖 | npm 源与 Node 版本 | wrangler 与 Cloudflare 账号（部署准备属待确认项） |
 | 下游任务 | T1-1 ～ T1-5 前端公共框架 | T1-6 ～ T1-8 后端骨架、账号与迁移 |
 
 - 共同点：都只搭骨架不写业务逻辑；都要求本地可启动；两者共同作为 T0-3 的前置。
-- 阻塞源不同：T0-1 卡在组长确定分支策略，T0-2 没有前置阻塞，可以先启动。
+- 阻塞源不同：T0-1 卡在组长 / 后端（shld305）确定分支策略，T0-2 没有前置阻塞，可以先启动。
 - 风险不同：T0-1 纯本地，失败原因集中在依赖版本与配置；T0-2 带外部依赖，账号、额度与绑定类型生成都可能出问题，早暴露更有利。
 - 建议顺序：两人分头则并行；一人串行则先 T0-2 验证 Cloudflare 绑定与本地模拟，再做 T0-1。
 
@@ -201,7 +203,7 @@ finalwork/
 - 采用前后端分目录 Monorepo（`frontend/` + `worker/`），根目录 `package.json` 通过 npm workspaces 统一管理依赖与脚本。
 - 前端与后端各自维护 `package.json`；`worker/package.json` 将 `wrangler` 锁定为 `4.170.0`。
 - 绑定类型输出为 `worker/worker-configuration.d.ts`，由 `npm run worker:types` 生成并提交；`wrangler.toml` 变更后需重新生成。
-- `worker/wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 为占位值，Cloudflare 账号就绪后创建资源并替换；R2 只需桶名。
+- `wrangler.toml` 位于仓库根目录，配置 `name = "finalwork"` 及 `[assets]` 托管 `frontend/dist`（`/api/*` 通过 `run_worker_first` 优先走 Worker）；其中 D1 的 `database_id` 与 KV 的 `id` 为本地占位值，Cloudflare Workers Builds 部署时通过构建变量 `D1_DATABASE_ID`、`KV_NAMESPACE_ID` 由 `scripts/prepare-wrangler.mjs` 注入；R2 只需桶名。
 - 版本约束：`.nvmrc` 与根 `engines` 约定基线 Node v22.14.0（可运行 wrangler 4.170.0；4.172.1 要求 Node ≥ 22.19.0）。
 - 基线留档：T0-2 基线验证（绑定类型生成、类型检查、本地启动、打包检查与 D1 本地查询）已全部通过；原 `T0-2/` 留档目录已清理，初始快照保留于 Git 提交 `9aba699`。
 
@@ -259,7 +261,7 @@ finalwork/
 
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
 |---|---|---|---|---|
-| T5-1 | 示例数据填充：演示账号预置；个人账号无数据时自动填充 | 示例数据、填充逻辑 | 与数据员约定格式 | 首次打开即可看到示例课表与示例二手书 |
+| T5-1 | 示例数据填充：演示账号预置；个人账号无数据时自动填充 | 示例数据、填充逻辑 | 前后端确认示例数据格式 | 首次打开即可看到示例课表与示例二手书 |
 | T5-2 | 导出与导入恢复 | 备份接口、文件格式 | T5-1 | 导出可再导入还原，仅含当前账号个人数据 |
 | T5-3 | 清空个人数据：回到空白或恢复示例 | 清空接口、二次确认 | T5-2 | 清空前必须二次确认 |
 | T5-4 | 数据隔离专项验证 | 验证记录 | T5-3 | 公共基础数据前后一致，跨账号不可见 |
@@ -273,7 +275,7 @@ finalwork/
 | 编号 | 任务 | 产出 | 依赖 | 完成判据 |
 |---|---|---|---|---|
 | T7-1 | 多端与主题检查：窄屏、宽屏、深浅主题 | 检查记录 | 各阶段产出 | 无挤压、无溢出、主题切换正常 |
-| T7-2 | 测试回归：按弱代码岗位用例执行并修复 | 回归记录 | T7-1 | 用例通过，bug 清单闭环 |
+| T7-2 | 测试回归：按测试 / bug（2703393201）用例执行并修复 | 回归记录 | T7-1 | 用例通过，bug 清单闭环 |
 | T7-3 | 演示准备：演示数据与演示脚本配合 | 演示数据 | T7-2 | 现场可完整演示必做流程 |
 
 ## 10. 质量门禁与验收
@@ -315,15 +317,16 @@ finalwork/
 
 | 对象 | 交接内容 | 时点 |
 |---|---|---|
-| 数据员 | 教室数据字段与格式、示例课表与示例二手书格式、备份文件格式（含版本号）、封面压缩规格（类型、体积上限、尺寸） | 阶段 1 之前 |
-| 弱代码岗位 | 界面原型作为验收依据；测试用例与 bug 清单作为回归依据 | 阶段 2 起 |
-| 组长 | 分支策略、合并节奏、演示数据、部署账号与额度、风险上报 | 阶段 0 与阶段 7 |
+| 组长 / 后端（shld305） | 分支策略、PR 合并节奏、接口契约冻结、公共教室数据与示例数据、后端 API 与存储接入 | 全阶段 |
+| 前端（pircil680） | 界面实现与前后端类型对齐、备份文件格式（含版本号）、封面压缩规格（类型、体积上限、尺寸） | 阶段 1 起 |
+| 答辩 / 部署（HPPC114514） | Cloudflare CI（Workers Builds 自动构建与部署流水线）与构建排查、Cloudflare 线上资源与构建变量、远端 D1 迁移、演示数据与答辩材料、AI 提示词记录收集 | 阶段 7 与上线前 |
+| 测试 / bug（2703393201） | 测试用例、bug 清单与回归验证记录、数据与线上环境核验 | 阶段 2 起 |
 
 ## 12. AI 协作方式
 
 - 适合由 AI 生成：工程骨架与配置、D1 迁移脚本、类型定义与 API 客户端、通用组件、ViewModel 与 CRUD 页面样板、测试样板。
 - 必须人工确认：接口契约与权限边界、演示账号与数据隔离实现、部署配置与密钥、依赖版本与升级、最终合并。
-- AI 生成的代码需通过类型检查与构建后才提交；提示词记录按 [team.md](team.md) 约定交弱代码岗位收集。
+- AI 生成的代码需通过类型检查与构建后才提交；提示词记录按 [team.md](team.md) 约定交答辩 / 部署（HPPC114514）收集。
 
 ## 13. 风险与待确认事项
 
@@ -332,8 +335,7 @@ finalwork/
 - 演示账号细则：写操作范围、演示数据重置时机、演示账号入口是否公开。
 - 二手书联系方式对其他用户的可见范围。
 - 加分项优先级与取舍。
-- Cloudflare 账号、域名与额度由谁负责。
-- D1 与 KV 的绑定 ID 目前为占位值，账号就绪后创建资源并替换 `worker/wrangler.toml`。
+- D1 与 KV 的绑定 ID 目前为本地占位值，账号就绪后在 Cloudflare Workers Builds 构建变量中配置 `D1_DATABASE_ID` 与 `KV_NAMESPACE_ID`（构建时由 `scripts/prepare-wrangler.mjs` 注入根 `wrangler.toml`）。
 - wrangler 版本与 Node 版本：当前 Node v22.14.0 可运行 wrangler 4.170.0，最新 4.172.1 要求 Node ≥ 22.19.0，需要锁定版本或升级 Node。
 - 本方案新增的 `/api/preferences`、`/api/classrooms/:id/occupancy` 与统一响应结构需评审后同步 [implementation-plan.md](implementation-plan.md)。
 - 教室占用数据是否需要周次维度；当前按学期静态数据处理。

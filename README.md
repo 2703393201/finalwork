@@ -12,9 +12,11 @@ finalwork/
 ├─ AGENTS.md        项目入口指引与协作约束
 ├─ README.md        项目说明
 ├─ package.json     根 npm workspaces 与统一脚本
+├─ wrangler.toml    Cloudflare Workers 统一配置（含 Static Assets）
+├─ scripts/         构建辅助脚本（如 prepare-wrangler.mjs）
 ├─ docs/            需求、技术栈、分工、实现计划与执行方案
 ├─ frontend/        Vue 3 + TS + Vite + Tailwind 前端工程（T0-1 骨架）
-└─ worker/          Cloudflare Workers 后端（源码、D1 迁移、种子数据与绑定配置）
+└─ worker/          Cloudflare Workers 后端（源码、D1 迁移与种子数据）
 ```
 
 ## 当前进度
@@ -50,7 +52,37 @@ npm run build
 npm run worker:deploy:dry
 ```
 
-`worker/wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 当前为占位值，Cloudflare 账号就绪后创建对应资源并替换。调整绑定后执行 `npm run worker:types` 并提交 `worker/worker-configuration.d.ts`。
+`wrangler.toml` 中 D1 的 `database_id` 与 KV 的 `id` 当前为本地开发占位值。使用 Cloudflare Workers Builds（Git 集成）部署时，通过构建变量注入真实 ID（见下文），无需将账号资源 ID 提交到仓库。调整绑定后执行 `npm run worker:types` 并提交 `worker/worker-configuration.d.ts`。
+
+## Cloudflare Workers Builds（Git 集成）部署配置
+
+项目采用 **Workers + Static Assets** 同域统一部署（`/api/*` 优先走 Worker，其余静态资源与 SPA 路由直接由边缘静态资源层托管），在 Cloudflare 控制台 `Workers & Pages` → 目标 Worker → `Settings` → `Build` 中按以下配置填写：
+
+| 配置项 | 值 |
+|---|---|
+| Worker 名称 | `finalwork`（与根目录 `wrangler.toml` 的 `name` 一致） |
+| Root directory | `/` |
+| Build command | `npm run build:cf` |
+| Deploy command | `npx wrangler deploy` |
+
+在 `Settings` → `Build` → `Variables and secrets` 中添加构建变量（由于 Wrangler 不支持在 `wrangler.toml` 内直接插值 `${VAR}`，构建命令会调用 [scripts/prepare-wrangler.mjs](scripts/prepare-wrangler.mjs) 自动注入）：
+
+| 变量名 | 是否必填 | 说明 |
+|---|---|---|
+| `D1_DATABASE_ID` | 必填 | `wrangler d1 create finalwork` 生成的 D1 数据库 UUID |
+| `KV_NAMESPACE_ID` | 必填 | `wrangler kv namespace create CONFIG` 生成的 KV Namespace ID |
+| `D1_DATABASE_NAME` | 可选 | 默认 `finalwork` |
+| `R2_BUCKET_NAME` | 可选 | 默认 `finalwork-assets`（需先在账号中创建同名 R2 桶） |
+| `WORKER_NAME` | 可选 | 默认 `finalwork` |
+
+首次部署前请在本地执行：
+
+1. 在 Node `22.14.0` 环境下运行 `npm install`，提交生成的 `package-lock.json` 以保证 CI 可复现构建。
+2. 对远端 D1 数据库应用一次迁移：
+   ```bash
+   D1_DATABASE_ID=<真实ID> KV_NAMESPACE_ID=<真实ID> node scripts/prepare-wrangler.mjs
+   npx wrangler d1 migrations apply finalwork --remote -c wrangler.deploy.toml
+   ```
 
 ## 文档入口
 
@@ -61,4 +93,4 @@ npm run worker:deploy:dry
 - [docs/schedule.md](docs/schedule.md)、[docs/classroom.md](docs/classroom.md)、[docs/books.md](docs/books.md)：三个模块的功能说明。
 - [docs/team.md](docs/team.md)：四人团队分工与协作约定。
 - [docs/implementation-plan.md](docs/implementation-plan.md)：实现计划。
-- [docs/tech-stack-plan.md](docs/tech-stack-plan.md)：技术栈职责细化与执行方案。
+- [docs/tech-stack-plan.md](docs/tech-stack-plan.md)：前后端技术职责细化与执行方案。

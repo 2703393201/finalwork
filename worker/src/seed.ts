@@ -4,7 +4,7 @@ import sampleCourses from '../seed/sample-courses.json';
 import type { User } from './lib/auth';
 import { insertBook, insertCourse } from './lib/records';
 
-// 公共基础数据只在本进程内检查一次；数据由数据员提供后替换 worker/seed/classrooms.json
+// 公共基础数据只在本进程内检查一次；后续补充完整教室数据时替换 worker/seed/classrooms.json
 let publicDataReady = false;
 
 export async function ensurePublicData(env: Env): Promise<void> {

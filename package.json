@@ -10,16 +10,23 @@
   },
   "scripts": {
     "dev:frontend": "npm --workspace=frontend run dev",
-    "dev:worker": "npm --workspace=worker run dev",
-    "build": "npm --workspace=frontend run build",
+    "dev:worker": "node -e \"require('node:fs').mkdirSync('frontend/dist', { recursive: true })\" && wrangler dev",
+    "build": "npm run build:frontend",
     "build:frontend": "npm --workspace=frontend run build",
+    "build:cf": "npm run typecheck && npm run build:frontend && node scripts/prepare-wrangler.mjs",
     "preview:frontend": "npm --workspace=frontend run preview",
+    "preview:cf": "npm run build:frontend && wrangler dev",
     "typecheck": "npm run typecheck:frontend && npm run typecheck:worker",
     "typecheck:frontend": "npm --workspace=frontend run typecheck",
     "typecheck:worker": "npm --workspace=worker run typecheck",
-    "worker:types": "npm --workspace=worker run types",
-    "worker:migrate:local": "npm --workspace=worker run db:migrate:local",
-    "worker:deploy:dry": "npm --workspace=worker run deploy:dry",
-    "worker:deploy": "npm --workspace=worker run deploy"
+    "worker:types": "wrangler types worker/worker-configuration.d.ts",
+    "worker:migrate:local": "wrangler d1 migrations apply finalwork --local",
+    "worker:migrate:remote": "wrangler d1 migrations apply finalwork --remote",
+    "worker:deploy:dry": "npm run build:frontend && wrangler deploy --dry-run",
+    "worker:deploy": "wrangler deploy",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
   }
 }
