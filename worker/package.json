@@ -1,0 +1,17 @@
+{
+  "name": "@finalwork/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc -p tsconfig.json",
+    "types": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply finalwork --local",
+    "deploy:dry": "wrangler deploy --dry-run",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "wrangler": "4.170.0"
+  }
+}
