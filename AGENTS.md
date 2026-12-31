@@ -15,6 +15,7 @@
 | [docs/team.md](docs/team.md) | 四人团队分工与协作约定（组长/后端、前端、答辩/部署、测试/bug，以 GitHub 用户名标识） |
 | [docs/implementation-plan.md](docs/implementation-plan.md) | 前后端实现计划（阶段划分、目录结构、接口契约、验收标准） |
 | [docs/tech-stack-plan.md](docs/tech-stack-plan.md) | 前后端技术职责细化与可执行方案（任务清单、数据结构、接口契约细化、验收与交接） |
+| [docs/bug-audit-conversation-summary-20261229.md](docs/bug-audit-conversation-summary-20261229.md) | 全栈 TypeScript 仓库 Bug 审计会话纪要、交付记录与前后端修复任务 |
 
 ## 使用指引
 
